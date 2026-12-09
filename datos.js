@@ -27,6 +27,15 @@ estructura:[
 {id:"T10",s:"Título X",c:"X · Reforma constitucional",n:"Título X. De la reforma constitucional",d:166,h:169}
 ],
 policial:[17,18,21,22,24,25,55,70,104,116,126,148,149],
+examen:{
+1:["XL"],9:["XLIII"],13:["XLIII"],21:["XLI"],23:["XLII"],33:["XXXVIII"],
+54:["XXXIX","XL","XLI","XLIII"],55:["XL"],59:["XXXV"],62:["XXXIV"],
+68:["XXXIV","XXXV"],69:["XXXII","XLIII"],70:["XXXI","XXXII"],72:["XXXVI"],73:["XXXI"],74:["XL"],78:["XLI"],
+81:["XLIII"],82:["XLIII"],90:["XXXI"],92:["XXXI","XXXIV"],101:["XL","XLII"],107:["XLII"],112:["XLII"],115:["XXXV"],116:["XLI"],
+117:["XXXV"],120:["XXXIV"],122:["XXXVI"],124:["XLII"],126:["XLI","XLIII"],137:["XXXIX"],140:["XLII"],141:["XLIII"],
+144:["XXXI","XLIII"],149:["XXXIX","XLII"],150:["XXXIX"],152:["XLII","XLIII"],153:["XLIII"],155:["XXXIII"],
+160:["XXXI","XLI"],161:["XXXV"],162:["XLI"],167:["XLI"],168:["XXXVI"]
+},
 mnemo:{
 1:"El 1 abre la casa: qué es España. Estado social y democrático de Derecho y monarquía parlamentaria.",
 2:"Del 2 al 5, lo que ve quien llega a un país: unidad (2), lengua (3), bandera (4) y capital (5).",
