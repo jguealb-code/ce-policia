@@ -1,214 +1,140 @@
-<!doctype html>
-<html lang="es">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#f5f6fa">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="CE Policía">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
-<link rel="manifest" href="manifest.json">
-<link rel="icon" href="icon.svg" type="image/svg+xml">
-<title>CE Policía · Artículos de la Constitución</title>
-<style>
-:root{--bg:#f5f6fa;--card:#fff;--ink:#0f172a;--muted:#64748b;--line:#e3e8f0;--pri:#1d4ed8;--pri2:#e3ebff;--ok:#15803d;--okbg:#dcfce7;--ko:#c02626;--kobg:#fee2e2;--near:#b45309;--nearbg:#fef3c7;--sh:0 1px 2px rgba(15,23,42,.05),0 6px 20px rgba(15,23,42,.05)}
-[data-theme=dark]{--bg:#0b1020;--card:#131a2c;--ink:#e6eaf3;--muted:#93a1b8;--line:#243049;--pri:#7b9bff;--pri2:#1c2747;--ok:#4ade80;--okbg:#0f2a1b;--ko:#f87171;--kobg:#341515;--near:#fbbf24;--nearbg:#33260a;--sh:none}
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html{-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
-button{font:inherit;color:inherit;cursor:pointer}
-button:disabled{cursor:default}
-h2{font-size:20px;margin:4px 0 8px;letter-spacing:-.01em}
-h3{font-size:13px;margin:18px 0 8px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
-.card h3:first-child{margin-top:0}
-#app{max-width:760px;margin:0 auto;padding:calc(12px + env(safe-area-inset-top)) 16px calc(96px + env(safe-area-inset-bottom))}
-body.in-sess #app{padding-bottom:280px}
-body.in-sess #tabs{display:none}
-.top{display:flex;align-items:center;justify-content:space-between;margin:6px 0 16px;gap:8px}
-.brand{font-weight:800;font-size:22px;letter-spacing:-.02em}
-.brand span{color:var(--pri)}
-.chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:999px;background:var(--pri2);color:var(--pri);font-size:13px;font-weight:650;border:0;white-space:nowrap}
-.chip.hot{background:var(--nearbg);color:var(--near)}
-.chip.ghost{background:transparent;color:var(--muted)}
-.card{background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:var(--sh);padding:16px;margin-bottom:12px}
-.kick{font-size:12.5px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
-.muted{color:var(--muted)}.small{font-size:13.5px}.mt{margin-top:12px}.c{text-align:center}
-.hero-row{display:flex;justify-content:space-between;align-items:flex-end;gap:12px}
-.h1{font-size:28px;font-weight:800;letter-spacing:-.02em}
-.h1 small{font-size:15px;color:var(--muted);font-weight:600}
-.streak{text-align:right}.streak b{display:block;font-size:28px;color:var(--near);line-height:1}.streak small{color:var(--muted);font-size:12px}
-.bar{flex:1;height:10px;background:var(--line);border-radius:99px;overflow:hidden}
-.bar i{display:block;height:100%;background:var(--ok);border-radius:99px;transition:width .35s}
-.bar.big{height:12px;margin:12px 0 14px}
-.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(70px,1fr));gap:8px;margin-bottom:14px;text-align:center}
-.kpis b{display:block;font-size:22px;font-weight:800}
-.kpis b span{font-size:14px;color:var(--muted)}
-.kpis small{color:var(--muted);font-size:12px}
-.kpis.sm b{font-size:17px}
-.btn{display:block;width:100%;border:0;border-radius:14px;padding:14px 16px;font-weight:750;font-size:16px;background:var(--pri);color:#fff;box-shadow:0 3px 0 rgba(0,0,0,.15)}
-.btn:active{transform:translateY(2px);box-shadow:none}
-.btn.sec{background:var(--pri2);color:var(--pri);box-shadow:none}
-.btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line);box-shadow:none}
-.btn.danger{color:var(--ko);margin-top:10px}
-.btn.ok{background:var(--ok)}.btn.ko{background:var(--ko)}.btn.near{background:var(--near)}
-[data-theme=dark] .btn.ok,[data-theme=dark] .btn.near,[data-theme=dark] .btn.ko{color:#0b1020}
-.btn:disabled{opacity:.45}
-.row2{display:flex;gap:10px;margin-top:10px}.row2>*{flex:1}
-.row2 span{flex:0;align-self:center}
-.link{background:none;border:0;color:var(--pri);font-weight:650;padding:6px 0;text-decoration:none;display:inline-block}
-.scopebar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:4px 2px 12px;font-size:14px}
-.scopebar small{display:block;color:var(--muted);font-size:11.5px;text-transform:uppercase;letter-spacing:.05em;font-weight:700}
-.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
-@media(min-width:620px){.grid{grid-template-columns:repeat(3,1fr)}}
-.mode{display:flex;flex-direction:column;align-items:flex-start;gap:6px;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;box-shadow:var(--sh);min-height:112px;transition:transform .12s}
-.mode:active{transform:scale(.98)}
-.mode b{font-size:15.5px}
-.mode small{color:var(--muted);font-size:12.5px;line-height:1.3}
-.badge{display:inline-flex;align-items:center;justify-content:center;min-width:34px;height:34px;padding:0 6px;border-radius:10px;background:var(--c);color:#fff;font-weight:800;font-size:14px}
-.warn{background:var(--nearbg);color:var(--near);padding:10px 12px;border-radius:12px;font-size:14px}
-.tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;display:flex;justify-content:center;background:var(--card);background:color-mix(in srgb,var(--card) 92%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
-.tabs button{flex:1;max-width:140px;background:none;border:0;padding:9px 4px 10px;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11.5px;color:var(--muted);font-weight:600}
-.tabs button.on{color:var(--pri)}
-.tabs svg{width:23px;height:23px}
-.stop{display:flex;align-items:center;gap:12px;margin:4px 0 22px}
-.x{background:none;border:0;font-size:28px;line-height:1;color:var(--muted);padding:2px 6px}
-.anim{animation:fade .25s ease}
-@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
-.q-text{font-size:23px;font-weight:750;line-height:1.3;margin:8px 0 20px;letter-spacing:-.01em}
-.big-num{font-size:72px;font-weight:850;letter-spacing:-.04em;color:var(--pri);text-align:center;line-height:1.1;margin:8px 0 16px}
-.big-num.sm{font-size:44px;margin:0}
-.pre{display:flex;gap:10px;align-items:center;background:var(--pri2);border-radius:12px;padding:10px 12px;margin-top:8px;font-weight:600;font-size:15px}
-.opt{position:relative;display:block;width:100%;text-align:left;background:var(--card);border:2px solid var(--line);border-bottom-width:4px;border-radius:14px;padding:14px 14px 14px 44px;margin-bottom:10px;font-size:16px;line-height:1.35}
-.opt small{position:absolute;left:12px;top:50%;transform:translateY(-50%);width:22px;height:22px;border-radius:6px;border:1.5px solid var(--line);font-size:12px;display:flex;align-items:center;justify-content:center;color:var(--muted)}
-.opt em{color:var(--muted);font-style:normal;font-weight:700}
-.opt.ok{border-color:var(--ok);background:var(--okbg)}
-.opt.ko{border-color:var(--ko);background:var(--kobg);animation:shake .35s}
-.opt.dim{opacity:.5}
-.opts3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
-.opt.num{text-align:center;font-size:30px;font-weight:850;padding:18px 6px;margin:0}
-.opt.num small{top:8px;left:8px;transform:none;width:18px;height:18px;font-size:10px}
-.opt.sm{padding:11px 12px;font-size:14.5px;margin:0}
-.tits{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-@keyframes shake{20%,60%{transform:translateX(-5px)}40%,80%{transform:translateX(5px)}}
-.inp{width:100%;font-size:40px;font-weight:850;text-align:center;padding:12px;border-radius:16px;border:2px solid var(--line);background:var(--card);color:var(--ink);outline:none}
-.inp:focus{border-color:var(--pri)}
-.resum{color:var(--muted);font-size:15px;margin:-8px 0 14px}
-.hints{background:var(--pri2);color:var(--pri);border-radius:12px;padding:10px 12px;margin-bottom:12px;font-weight:650;font-size:14.5px}
-.hints div+div{margin-top:4px}
-.note{border-radius:12px;padding:10px 12px;margin-bottom:12px;font-weight:650;font-size:14.5px}
-.note.ok{background:var(--okbg);color:var(--ok)}.note.ko{background:var(--kobg);color:var(--ko)}
-.fcard{min-height:280px;display:flex;flex-direction:column;justify-content:center;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:22px;box-shadow:var(--sh);padding:24px 20px 36px;margin:10px 0 16px;cursor:pointer;position:relative}
-.fcard.flip{animation:flip .3s ease;cursor:default}
-@keyframes flip{from{transform:perspective(800px) rotateY(80deg);opacity:.3}to{transform:none;opacity:1}}
-.fcard .q-text{margin:0}
-.tap{position:absolute;bottom:12px;left:0;right:0;text-align:center;font-size:12.5px;color:var(--muted)}
-.grades{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
-.g{background:var(--card);border:2px solid var(--line);border-bottom-width:4px;border-radius:14px;padding:10px 4px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:14px}
-.g small{font-size:11px;color:var(--muted)}
-.g.again{border-color:var(--ko);color:var(--ko)}.g.hard{border-color:var(--near);color:var(--near)}.g.good{border-color:var(--ok);color:var(--ok)}.g.easy{border-color:var(--pri);color:var(--pri)}
-.mn{background:var(--nearbg);color:var(--ink);border-radius:12px;padding:10px 12px;font-size:14.5px;margin-top:10px}
-.path{color:var(--muted);font-size:13.5px;margin-top:4px}
-.match{display:grid;grid-template-columns:76px 1fr;gap:10px;margin-top:12px}
-.match>div{display:flex;flex-direction:column;gap:8px}
-.mtile{min-height:58px;background:var(--card);border:2px solid var(--line);border-bottom-width:4px;border-radius:12px;padding:8px 10px;font-size:14px;text-align:left;line-height:1.25;transition:opacity .2s}
-.mtile.num{font-size:22px;font-weight:850;text-align:center}
-.mtile.sel{border-color:var(--pri);background:var(--pri2)}
-.mtile.done{opacity:.25;border-color:var(--ok)}
-.mtile.bad{border-color:var(--ko);background:var(--kobg);animation:shake .35s}
-.fb{position:fixed;left:0;right:0;bottom:0;z-index:30;padding:16px 16px calc(16px + env(safe-area-inset-bottom));border-top:2px solid;animation:up .22s ease;max-height:75vh;overflow:auto}
-.fb.ok{background:var(--okbg);border-color:var(--ok)}.fb.ko{background:var(--kobg);border-color:var(--ko)}.fb.near{background:var(--nearbg);border-color:var(--near)}
-.fb .in{max-width:728px;margin:0 auto}
-.fbt{font-size:21px;font-weight:850;margin-bottom:8px}
-.fb.ok .fbt{color:var(--ok)}.fb.ko .fbt{color:var(--ko)}.fb.near .fbt{color:var(--near)}
-.fbt small{font-size:14px;font-weight:700;color:var(--near);margin-left:8px}
-.cmp{display:flex;gap:10px;align-items:center;font-weight:600;margin:6px 0}
-@keyframes up{from{transform:translateY(100%)}to{transform:none}}
-.num{display:inline-flex;align-items:center;justify-content:center;min-width:38px;height:30px;padding:0 6px;border-radius:9px;font-weight:800;font-size:14px;flex-shrink:0}
-.lvn{background:var(--line);color:var(--muted)}
-.lv0{background:#fecaca;color:#7f1d1d}.lv1{background:#fed7aa;color:#7c2d12}.lv2{background:#fde68a;color:#713f12}.lv3{background:#d9f99d;color:#365314}.lv4{background:#86efac;color:#14532d}.lv5{background:#4ade80;color:#14532d}.lv6{background:#15803d;color:#fff}
-.lvok{background:var(--ok);color:#fff}.lvko{background:var(--ko);color:#fff}
-[data-theme=dark] .lvok,[data-theme=dark] .lvko{color:#0b1020}
-.search{width:100%;font-size:16px;padding:13px 14px;border-radius:14px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);margin-bottom:12px;outline:none}
-.search:focus{border-color:var(--pri)}
-details.tnode{padding:0;overflow:hidden}
-details.tnode summary{list-style:none;padding:14px 16px;display:grid;grid-template-columns:auto 1fr;gap:6px 10px;align-items:center;cursor:pointer}
-details.tnode summary::-webkit-details-marker{display:none}
-details.tnode summary b{font-size:15px;line-height:1.3}
-details.tnode summary .mbw{grid-column:2}
-details[open].tnode summary{border-bottom:1px solid var(--line)}
-.rng{font-size:12px;font-weight:800;color:var(--pri);background:var(--pri2);border-radius:7px;padding:3px 7px;white-space:nowrap}
-.sub{border-top:1px solid var(--line)}
-.subh{display:flex;gap:8px;align-items:center;padding:10px 16px;font-size:13.5px;font-weight:700;color:var(--muted);background:var(--bg)}
-.arow{display:flex;gap:12px;align-items:center;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--line);padding:10px 0;font-size:15px;line-height:1.3}
-.arow:first-child{border-top:0}
-.card.list .arow,.tnode .arow{padding:10px 16px}
-.arow em{margin-left:auto;font-style:normal;font-size:12px;color:var(--muted);white-space:nowrap}
-.arow .star{margin-left:auto;color:var(--near);font-style:normal}
-.list{padding:0;overflow:hidden}
-.mbw{display:flex;align-items:center}
-.mb{display:inline-block;width:100%;max-width:220px;height:6px;background:var(--line);border-radius:99px;overflow:hidden}
-.mb i{display:block;height:100%;background:var(--ok)}
-.mbp{font-size:12px;color:var(--muted);margin-left:8px;font-weight:700;min-width:34px}
-.tb{display:grid;grid-template-columns:1fr 1.2fr;gap:10px;align-items:center;padding:6px 0;font-size:14px}
-.tb .mb{max-width:none;flex:1}
-.heat{display:grid;grid-template-columns:repeat(13,1fr);gap:3px}
-.hc{aspect-ratio:1;border:0;border-radius:5px;font-size:9.5px;font-weight:700;padding:0;display:flex;align-items:center;justify-content:center}
-.legend{display:flex;gap:5px;align-items:center;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:10px}
-.legend i{display:inline-block;width:14px;height:14px;border-radius:4px}
-.days{display:flex;gap:4px;align-items:flex-end;height:110px}
-.days .d{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:4px}
-.days i{display:block;width:100%;background:var(--pri2);border-radius:5px 5px 2px 2px;min-height:3px}
-.days i.met{background:var(--ok)}
-.days small{font-size:10px;color:var(--muted)}
-.pair{display:flex;gap:8px;align-items:center;padding:5px 0}.pair small{margin-left:auto;color:var(--muted)}
-.seg{display:flex;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:3px;gap:3px}
-.seg button{flex:1;border:0;background:none;padding:9px 4px;border-radius:9px;font-size:14px;font-weight:650;color:var(--muted)}
-.seg button.on{background:var(--card);color:var(--ink);box-shadow:var(--sh)}
-[data-theme=dark] .seg button.on{background:var(--pri2)}
-.lbl{display:block;font-size:13.5px;font-weight:650;margin:14px 0 6px}
-.txt{width:100%;font:inherit;font-size:16px;padding:10px 12px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);outline:none;resize:vertical}
-#sheet{display:none}
-#sheet.on{display:block;position:fixed;inset:0;z-index:50}
-.ov{position:absolute;inset:0;background:rgba(2,6,23,.5);animation:fade .2s}
-.panel{position:absolute;left:0;right:0;bottom:0;margin:0 auto;max-width:760px;max-height:90vh;overflow:auto;-webkit-overflow-scrolling:touch;background:var(--card);border-radius:22px 22px 0 0;padding:18px 18px calc(24px + env(safe-area-inset-bottom));animation:up .25s ease}
-@media(min-width:820px){.panel{top:5vh;bottom:auto;border-radius:22px}}
-.sx{position:sticky;top:0;float:right;margin:-6px -6px 0 0;z-index:2}
-.sh-nav{display:flex;align-items:center;gap:10px}
-.sh-num{font-size:34px;font-weight:850;color:var(--pri);letter-spacing:-.02em}
-.ib{width:36px;height:36px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);font-size:20px;line-height:1}
-.ib:disabled{opacity:.35}
-.lit{white-space:pre-line;font-family:Georgia,"Times New Roman",serif;font-size:15.5px;line-height:1.55;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
-.seed{background:var(--nearbg);border-radius:12px;padding:10px 12px;font-size:14.5px;margin:0 0 8px}
-.seed small{display:block;font-size:11px;font-weight:800;color:var(--near);text-transform:uppercase;letter-spacing:.05em}
-.radio,.chk{display:flex;gap:8px;align-items:center;padding:7px 0;font-size:15px}
-.radio{font-weight:700;margin-top:10px}
-.nodes{max-height:240px;overflow:auto;border:1px solid var(--line);border-radius:12px;padding:4px 10px;margin:4px 0 6px}
-.chk{font-size:13.5px;line-height:1.25}
-.row2 input[type=number]{width:100%;font-size:16px;padding:10px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);color:var(--ink)}
-.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
-.endw{text-align:center}
-.end-big{font-size:64px;font-weight:850;color:var(--pri);letter-spacing:-.03em;margin:6px 0 10px}
-.endw .btn{margin-top:10px}
-.endw .chips{justify-content:center}
-#toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;font-weight:600;opacity:0;pointer-events:none;transition:.25s;z-index:60;max-width:90vw;text-align:center}
-#toast.on{opacity:1;transform:translateX(-50%)}
-@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-</style>
-</head>
-<body>
-<div id="app"></div>
-<nav id="tabs" class="tabs"></nav>
-<div id="sheet"></div>
-<div id="toast"></div>
-<input type="file" id="impf" accept=".json,application/json" hidden>
-<script src="datos.js"></script>
-<script src="datos2.js"></script>
-<script src="texto1.js"></script>
-<script src="texto2.js"></script>
-<script src="texto3.js"></script>
-<script src="texto4.js"></script>
-<script src="app.js"></script>
-<script src="ios.js"></script>
-</body>
-</html>
+window.CE={
+fuente:"BOE-A-1978-31229",
+estructura:[
+{id:"TP",s:"Título preliminar",c:"Preliminar",n:"Título preliminar",d:1,h:9},
+{id:"T1",s:"Título I",c:"I · Derechos y deberes",n:"Título I. De los derechos y deberes fundamentales",d:10,h:55},
+{id:"T1C1",p:"T1",s:"Título I, cap. 1.º",n:"Capítulo primero. De los españoles y los extranjeros",d:11,h:13},
+{id:"T1C2",p:"T1",s:"Título I, cap. 2.º",n:"Capítulo segundo. Derechos y libertades",d:14,h:38},
+{id:"T1C2S1",p:"T1C2",s:"Título I, cap. 2.º, sec. 1.ª",n:"Sección 1.ª De los derechos fundamentales y de las libertades públicas",d:15,h:29},
+{id:"T1C2S2",p:"T1C2",s:"Título I, cap. 2.º, sec. 2.ª",n:"Sección 2.ª De los derechos y deberes de los ciudadanos",d:30,h:38},
+{id:"T1C3",p:"T1",s:"Título I, cap. 3.º",n:"Capítulo tercero. De los principios rectores de la política social y económica",d:39,h:52},
+{id:"T1C4",p:"T1",s:"Título I, cap. 4.º",n:"Capítulo cuarto. De las garantías de las libertades y derechos fundamentales",d:53,h:54},
+{id:"T1C5",p:"T1",s:"Título I, cap. 5.º",n:"Capítulo quinto. De la suspensión de los derechos y libertades",d:55,h:55},
+{id:"T2",s:"Título II",c:"II · Corona",n:"Título II. De la Corona",d:56,h:65},
+{id:"T3",s:"Título III",c:"III · Cortes Generales",n:"Título III. De las Cortes Generales",d:66,h:96},
+{id:"T3C1",p:"T3",s:"Título III, cap. 1.º",n:"Capítulo primero. De las Cámaras",d:66,h:80},
+{id:"T3C2",p:"T3",s:"Título III, cap. 2.º",n:"Capítulo segundo. De la elaboración de las leyes",d:81,h:92},
+{id:"T3C3",p:"T3",s:"Título III, cap. 3.º",n:"Capítulo tercero. De los Tratados Internacionales",d:93,h:96},
+{id:"T4",s:"Título IV",c:"IV · Gobierno y Administración",n:"Título IV. Del Gobierno y de la Administración",d:97,h:107},
+{id:"T5",s:"Título V",c:"V · Gobierno y Cortes",n:"Título V. De las relaciones entre el Gobierno y las Cortes Generales",d:108,h:116},
+{id:"T6",s:"Título VI",c:"VI · Poder Judicial",n:"Título VI. Del Poder Judicial",d:117,h:127},
+{id:"T7",s:"Título VII",c:"VII · Economía y Hacienda",n:"Título VII. Economía y Hacienda",d:128,h:136},
+{id:"T8",s:"Título VIII",c:"VIII · Organización territorial",n:"Título VIII. De la Organización Territorial del Estado",d:137,h:158},
+{id:"T8C1",p:"T8",s:"Título VIII, cap. 1.º",n:"Capítulo primero. Principios generales",d:137,h:139},
+{id:"T8C2",p:"T8",s:"Título VIII, cap. 2.º",n:"Capítulo segundo. De la Administración Local",d:140,h:142},
+{id:"T8C3",p:"T8",s:"Título VIII, cap. 3.º",n:"Capítulo tercero. De las Comunidades Autónomas",d:143,h:158},
+{id:"T9",s:"Título IX",c:"IX · Tribunal Constitucional",n:"Título IX. Del Tribunal Constitucional",d:159,h:165},
+{id:"T10",s:"Título X",c:"X · Reforma constitucional",n:"Título X. De la reforma constitucional",d:166,h:169}
+],
+policial:[17,18,21,22,24,25,55,70,104,116,126,148,149],
+examen:{
+1:["XL"],9:["XLIII"],13:["XLIII"],21:["XLI"],23:["XLII"],33:["XXXVIII"],
+54:["XXXIX","XL","XLI","XLIII"],55:["XL"],59:["XXXV"],62:["XXXIV"],
+68:["XXXIV","XXXV"],69:["XXXII","XLIII"],70:["XXXI","XXXII"],72:["XXXVI"],73:["XXXI"],74:["XL"],78:["XLI"],
+81:["XLIII"],82:["XLIII"],90:["XXXI"],92:["XXXI","XXXIV"],101:["XL","XLII"],107:["XLII"],112:["XLII"],115:["XXXV"],116:["XLI"],
+117:["XXXV"],120:["XXXIV"],122:["XXXVI"],124:["XLII"],126:["XLI","XLIII"],137:["XXXIX"],140:["XLII"],141:["XLIII"],
+144:["XXXI","XLIII"],149:["XXXIX","XLII"],150:["XXXIX"],152:["XLII","XLIII"],153:["XLIII"],155:["XXXIII"],
+160:["XXXI","XLI"],161:["XXXV"],162:["XLI"],167:["XLI"],168:["XXXVI"]
+},
+mnemo:{
+1:"El 1 abre la casa: qué es España. Estado social y democrático de Derecho y monarquía parlamentaria.",
+2:"Del 2 al 5, lo que ve quien llega a un país: unidad (2), lengua (3), bandera (4) y capital (5).",
+6:"6, 7 y 8 van de lo civil a lo militar: partidos (6), sindicatos y empresarios (7), Fuerzas Armadas (8).",
+10:"La persona es un 10: dignidad. Abre el Título I.",
+12:"En el 12 cumples 18: mayoría de edad.",
+14:"El 14 va solo, igualdad, justo antes de que empiece la sección 1.ª en el 15.",
+15:"A los quince, toda la vida por delante: derecho a la vida.",
+17:"17, detención: el 7 del 17 es el 7 de las 72 horas.",
+18:"Con 18 ya tienes casa propia: domicilio, intimidad y comunicaciones.",
+20:"A los 20 se opina de todo: libertad de expresión.",
+21:"Primero nos juntamos (21, reunión) y luego montamos la asociación (22).",
+24:"24, tutela judicial: el juzgado de guardia, 24 horas.",
+55:"55, dos cincos para dos estados: excepción y sitio. Suspensión de derechos.",
+62:"62 funciones del Rey, 63 las internacionales, 64 el refrendo que las cubre.",
+66:"66, dos seises para dos Cámaras: Cortes Generales.",
+81:"81: la «O» del 8 es de Orgánica.",
+86:"86, decreto-ley: urgente, y en 30 días el Congreso lo convalida o lo deroga.",
+97:"97 abre el Gobierno, 98 dice quién lo forma, 99 cómo se elige al Presidente.",
+99:"99, dos nueves para dos votaciones: mayoría absoluta y, a las 48 horas, simple.",
+104:"104 suena a número de emergencias: Fuerzas y Cuerpos de Seguridad.",
+112:"Primero te dan confianza (112) y después te censuran (113).",
+113:"Primero te dan confianza (112) y después te censuran (113).",
+116:"116: alarma, excepción y sitio. La alarma dura 15 días, y 1 + 5 = 6.",
+117:"Poder Judicial del 117 al 127: once artículos justos.",
+126:"126, policía judicial: penúltimo artículo del Título VI, el de los jueces.",
+135:"135, el de la deuda: reformado en 2011.",
+148:"Primero piden las comunidades (148) y luego el Estado se reserva lo suyo (149).",
+149:"Primero piden las comunidades (148) y luego el Estado se reserva lo suyo (149).",
+155:"155 repite los cincos del 55: allí se suspenden derechos, aquí se obliga a una comunidad.",
+159:"TC: 12 magistrados por 9 años. Empieza en el 159, que acaba en 9.",
+167:"167 reforma ordinaria, 168 agravada: el 8 es más gordo que el 7.",
+168:"167 reforma ordinaria, 168 agravada: el 8 es más gordo que el 7.",
+169:"169 lleva dentro un 16: no hay reforma en guerra ni con los estados del 116."
+},
+arts:[
+[1,"Estado social y democrático de Derecho, soberanía y monarquía parlamentaria","España se constituye en Estado social y democrático de Derecho. Valores superiores: libertad, justicia, igualdad y pluralismo político. La soberanía nacional reside en el pueblo español. Forma política: Monarquía parlamentaria."],
+[2,"Unidad de la Nación y derecho a la autonomía","Indisoluble unidad de la Nación española. Reconoce y garantiza el derecho a la autonomía de las nacionalidades y regiones y la solidaridad entre todas ellas."],
+[3,"Lenguas oficiales","El castellano es la lengua oficial del Estado: deber de conocerla y derecho a usarla. Las demás lenguas españolas son oficiales en sus comunidades según sus Estatutos. Las modalidades lingüísticas son patrimonio cultural."],
+[4,"Bandera de España y banderas autonómicas","Tres franjas horizontales roja, amarilla y roja, la amarilla de doble anchura. Los Estatutos pueden reconocer banderas propias, que se usan junto a la de España en edificios públicos y actos oficiales."],
+[5,"Capital del Estado","La capital del Estado es la villa de Madrid."],
+[6,"Partidos políticos","Expresan el pluralismo político, concurren a la formación y manifestación de la voluntad popular y son instrumento de participación política. Creación y actividad libres. Estructura y funcionamiento democráticos."],
+[7,"Sindicatos y asociaciones empresariales","Contribuyen a la defensa de los intereses económicos y sociales que les son propios. Creación y actividad libres dentro de la Constitución y la ley. Estructura y funcionamiento democráticos."],
+[8,"Fuerzas Armadas","Ejército de Tierra, Armada y Ejército del Aire. Misión: garantizar la soberanía e independencia de España y defender su integridad territorial y el ordenamiento constitucional. Una ley orgánica regula las bases de la organización militar."],
+[9,"Sujeción a la Constitución, igualdad real y principios jurídicos","Ciudadanos y poderes públicos están sujetos a la Constitución y al ordenamiento. Los poderes públicos deben hacer reales la libertad y la igualdad (9.2). Garantiza legalidad, jerarquía normativa, publicidad de las normas, irretroactividad de las sancionadoras no favorables, seguridad jurídica, responsabilidad e interdicción de la arbitrariedad (9.3)."],
+[10,"Dignidad de la persona","La dignidad, los derechos inviolables inherentes, el libre desarrollo de la personalidad y el respeto a la ley y a los derechos de los demás son fundamento del orden político y la paz social. Los derechos se interpretan conforme a la Declaración Universal y los tratados ratificados."],
+[11,"Nacionalidad","Se adquiere, conserva y pierde según la ley. Ningún español de origen puede ser privado de su nacionalidad. Tratados de doble nacionalidad con países iberoamericanos o con especial vinculación con España."],
+[12,"Mayoría de edad","Los españoles son mayores de edad a los dieciocho años."],
+[13,"Derechos de los extranjeros, extradición y asilo","Los extranjeros gozan de las libertades del Título I según tratados y ley. Solo los españoles tienen los derechos del art. 23, salvo el sufragio activo y pasivo en elecciones municipales por reciprocidad (reforma de 1992). Extradición por tratado o ley, excluidos los delitos políticos (el terrorismo no lo es). Derecho de asilo."],
+[14,"Igualdad ante la ley","Los españoles son iguales ante la ley, sin discriminación por nacimiento, raza, sexo, religión, opinión o cualquier otra condición o circunstancia personal o social."],
+[15,"Derecho a la vida y a la integridad física y moral","Prohíbe la tortura y las penas o tratos inhumanos o degradantes. Abolida la pena de muerte, salvo lo que dispongan las leyes penales militares para tiempos de guerra."],
+[16,"Libertad ideológica, religiosa y de culto","Sin más límite que el orden público protegido por la ley. Nadie está obligado a declarar sobre su ideología, religión o creencias. Ninguna confesión tiene carácter estatal. Cooperación con la Iglesia Católica y las demás confesiones."],
+[17,"Libertad y seguridad, detención preventiva y habeas corpus","Nadie puede ser privado de libertad salvo en los casos y formas previstos en la ley. La detención preventiva dura lo estrictamente necesario y como máximo 72 horas. El detenido es informado de sus derechos y de las razones, no está obligado a declarar y tiene asistencia de abogado. Habeas corpus. La ley fija el plazo máximo de prisión provisional."],
+[18,"Honor e intimidad, inviolabilidad del domicilio y secreto de las comunicaciones","Derecho al honor, a la intimidad personal y familiar y a la propia imagen. Domicilio inviolable: entrada o registro solo con consentimiento, resolución judicial o flagrante delito. Secreto de las comunicaciones salvo resolución judicial. La ley limita el uso de la informática."],
+[19,"Libertad de residencia y de circulación","Los españoles eligen libremente su residencia y circulan por el territorio nacional. Pueden entrar y salir de España libremente, sin limitaciones por motivos políticos o ideológicos."],
+[20,"Libertad de expresión e información","Expresión, creación literaria, artística, científica y técnica, libertad de cátedra e información veraz, con cláusula de conciencia y secreto profesional. Sin censura previa. Límites en los demás derechos, el honor, la intimidad, la propia imagen y la protección de la juventud y la infancia. Secuestro de publicaciones solo por resolución judicial."],
+[21,"Derecho de reunión y manifestación","Reunión pacífica y sin armas, sin autorización previa. Las reuniones en lugares de tránsito público y las manifestaciones se comunican antes a la autoridad, que solo puede prohibirlas por razones fundadas de alteración del orden público con peligro para personas o bienes."],
+[22,"Derecho de asociación","Son ilegales las asociaciones que persiguen fines o usan medios tipificados como delito. Inscripción en registro solo a efectos de publicidad. Disolución o suspensión solo por resolución judicial motivada. Prohibidas las secretas y las de carácter paramilitar."],
+[23,"Participación en asuntos públicos y acceso a cargos públicos","Participación directa o por representantes elegidos en elecciones periódicas por sufragio universal. Acceso en condiciones de igualdad a funciones y cargos públicos, con los requisitos que señalen las leyes."],
+[24,"Tutela judicial efectiva","Tutela efectiva de jueces y tribunales sin indefensión. Juez ordinario predeterminado por la ley, defensa y asistencia de letrado, ser informado de la acusación, proceso público sin dilaciones indebidas y con garantías, prueba pertinente, no declarar contra sí mismo ni confesarse culpable y presunción de inocencia."],
+[25,"Legalidad penal y finalidad de las penas","Nadie puede ser condenado o sancionado por acciones u omisiones que no fueran delito, falta o infracción administrativa según la legislación vigente en aquel momento. Las penas privativas de libertad se orientan a la reeducación y reinserción social. La Administración civil no puede imponer sanciones que impliquen privación de libertad."],
+[26,"Prohibición de los Tribunales de Honor","Se prohíben los Tribunales de Honor en el ámbito de la Administración civil y de las organizaciones profesionales."],
+[27,"Derecho a la educación y libertad de enseñanza","La educación busca el pleno desarrollo de la personalidad. Los padres eligen la formación religiosa y moral de sus hijos. Enseñanza básica obligatoria y gratuita. Libertad de creación de centros. Autonomía de las Universidades."],
+[28,"Libertad sindical y derecho de huelga","Derecho a sindicarse libremente. La ley puede limitarlo o exceptuarlo para las Fuerzas o Institutos armados y cuerpos sometidos a disciplina militar, y regular las peculiaridades de los funcionarios. Derecho de huelga con garantía de los servicios esenciales."],
+[29,"Derecho de petición","Petición individual y colectiva, por escrito. Los miembros de Fuerzas o Institutos armados o de cuerpos sometidos a disciplina militar solo pueden ejercerlo individualmente y según su legislación específica."],
+[30,"Defensa de España, objeción de conciencia y servicio civil","Derecho y deber de defender a España. La ley fija las obligaciones militares y regula la objeción de conciencia. Puede establecerse un servicio civil y regularse deberes en casos de grave riesgo, catástrofe o calamidad pública."],
+[31,"Sistema tributario y gasto público","Todos contribuyen a los gastos públicos según su capacidad económica, con un sistema tributario justo, basado en la igualdad y la progresividad y nunca confiscatorio. Las prestaciones patrimoniales públicas solo pueden establecerse con arreglo a la ley."],
+[32,"Derecho a contraer matrimonio","El hombre y la mujer tienen derecho a contraer matrimonio con plena igualdad jurídica. La ley regula sus formas, edad, capacidad, derechos y deberes y las causas de separación y disolución."],
+[33,"Propiedad privada y herencia","Su función social delimita su contenido. Nadie puede ser privado de sus bienes y derechos sino por causa justificada de utilidad pública o interés social, con indemnización y conforme a la ley."],
+[34,"Derecho de fundación","Derecho de fundación para fines de interés general, con arreglo a la ley. Se le aplican los apartados 2 y 4 del artículo 22."],
+[35,"Deber de trabajar y derecho al trabajo","Libre elección de profesión u oficio, promoción y remuneración suficiente, sin discriminación por razón de sexo. La ley regula un estatuto de los trabajadores."],
+[36,"Colegios profesionales y profesiones tituladas","La ley regula el régimen de los Colegios Profesionales y el ejercicio de las profesiones tituladas. Estructura interna y funcionamiento democráticos."],
+[37,"Negociación colectiva y conflicto colectivo","Negociación colectiva laboral entre representantes de trabajadores y empresarios y fuerza vinculante de los convenios. Derecho a adoptar medidas de conflicto colectivo."],
+[38,"Libertad de empresa","Libertad de empresa en el marco de la economía de mercado. Los poderes públicos la garantizan y protegen la productividad, según la economía general y, en su caso, la planificación."],
+[39,"Protección de la familia y de los hijos","Protección social, económica y jurídica de la familia. Protección integral de los hijos, iguales con independencia de su filiación, y de las madres. Investigación de la paternidad. Los padres deben asistir a sus hijos. Los niños gozan de la protección de los acuerdos internacionales."],
+[40,"Distribución de la renta, pleno empleo y condiciones de trabajo","Distribución más equitativa de la renta y política de pleno empleo. Formación y readaptación profesionales, seguridad e higiene en el trabajo, descanso, limitación de la jornada y vacaciones periódicas retribuidas."],
+[41,"Seguridad Social","Régimen público de Seguridad Social para todos los ciudadanos, con asistencia y prestaciones suficientes ante situaciones de necesidad, especialmente el desempleo. La asistencia y prestaciones complementarias son libres."],
+[42,"Trabajadores españoles en el extranjero","El Estado salvaguarda sus derechos económicos y sociales y orienta su política hacia su retorno."],
+[43,"Protección de la salud, educación física y deporte","Derecho a la protección de la salud. Los poderes públicos organizan la salud pública con medidas preventivas y prestaciones. Promueven la educación sanitaria, la educación física, el deporte y la adecuada utilización del ocio."],
+[44,"Acceso a la cultura, ciencia e investigación","Los poderes públicos promueven y tutelan el acceso a la cultura y promueven la ciencia y la investigación científica y técnica en beneficio del interés general."],
+[45,"Medio ambiente","Derecho a disfrutar de un medio ambiente adecuado y deber de conservarlo. Utilización racional de los recursos naturales. Sanciones penales o administrativas y obligación de reparar el daño."],
+[46,"Patrimonio histórico, cultural y artístico","Los poderes públicos garantizan su conservación y enriquecimiento. La ley penal sanciona los atentados contra este patrimonio."],
+[47,"Vivienda digna y uso del suelo","Derecho a una vivienda digna y adecuada. Regulación del suelo según el interés general para impedir la especulación. La comunidad participa en las plusvalías de la acción urbanística."],
+[48,"Participación de la juventud","Los poderes públicos promueven la participación libre y eficaz de la juventud en el desarrollo político, social, económico y cultural."],
+[49,"Personas con discapacidad (reforma de 2024)","Ejercen los derechos del Título I en condiciones de libertad e igualdad reales y efectivas. Los poderes públicos promueven su plena autonomía personal e inclusión social en entornos universalmente accesibles, con participación de sus organizaciones y atención a mujeres y menores con discapacidad."],
+[50,"Tercera edad","Pensiones adecuadas y periódicamente actualizadas para la suficiencia económica en la tercera edad, y servicios sociales para su salud, vivienda, cultura y ocio."],
+[51,"Defensa de consumidores y usuarios","Protección de su seguridad, salud e intereses económicos, información y educación, y audiencia de sus organizaciones. La ley regula el comercio interior y la autorización de productos comerciales."],
+[52,"Organizaciones profesionales","La ley regula las organizaciones profesionales que defienden sus intereses económicos propios. Estructura y funcionamiento democráticos."],
+[53,"Garantías de los derechos y recurso de amparo","Los derechos del capítulo segundo vinculan a todos los poderes públicos y solo una ley que respete su contenido esencial puede regularlos. El art. 14, la sección 1.ª y la objeción de conciencia se protegen con procedimiento preferente y sumario y con recurso de amparo ante el Tribunal Constitucional. Los principios rectores informan la legislación y la actuación de los poderes públicos."],
+[54,"Defensor del Pueblo","Alto comisionado de las Cortes Generales, designado por ellas y regulado por ley orgánica, para defender los derechos del Título I. Supervisa la actividad de la Administración y da cuenta a las Cortes."],
+[55,"Suspensión de derechos y libertades","En estado de excepción o de sitio pueden suspenderse los arts. 17, 18.2 y 3, 19, 20.1 a) y d) y 20.5, 21, 28.2 y 37.2, aunque en el de excepción no el 17.3. Una ley orgánica permite suspender de forma individual el 17.2 y el 18.2 y 3 en investigaciones sobre bandas armadas o terrorismo, con intervención judicial y control parlamentario."],
+[56,"El Rey, Jefe del Estado","Símbolo de la unidad y permanencia del Estado. Arbitra y modera el funcionamiento regular de las instituciones y asume la más alta representación en las relaciones internacionales. Su persona es inviolable y no está sujeta a responsabilidad. Sus actos necesitan refrendo."],
+[57,"Sucesión a la Corona","Corona hereditaria en los sucesores de Juan Carlos I de Borbón. Primogenitura y representación: línea anterior, grado más próximo, varón sobre mujer y mayor sobre menor. El heredero es Príncipe de Asturias. Abdicaciones, renuncias y dudas de sucesión se resuelven por ley orgánica."],
+[58,"Reina consorte y consorte de la Reina","No pueden asumir funciones constitucionales, salvo lo dispuesto para la Regencia."],
+[59,"Regencia","Con el Rey menor de edad, la ejerce el padre o la madre y, en su defecto, el pariente mayor de edad más próximo a suceder. Con el Rey inhabilitado, el Príncipe heredero si es mayor de edad. Si no hay nadie, las Cortes nombran una Regencia de una, tres o cinco personas, españolas y mayores de edad."],
+[60,"Tutela del Rey menor","Es tutor quien haya nombrado el Rey difunto en su testamento, si es mayor de edad y español de nacimiento. Si no, el padre o la madre mientras sigan viudos, y en su defecto quien nombren las Cortes. Incompatible con cargos de representación política."],
+[61,"Proclamación y juramento","El Rey, proclamado ante las Cortes, jura desempeñar fielmente sus funciones, guardar y hacer guardar la Constitución y las leyes y respetar los derechos de los ciudadanos y de las Comunidades Autónomas. Juran también el Príncipe heredero al ser mayor de edad y el Regente al asumir sus funciones."],
+[62,"Funciones del Rey","Sanciona y promulga las leyes, convoca y disuelve las Cortes, convoca elecciones y referéndum, propone y nombra al Presidente del Gobierno, nombra a los ministros, expide decretos, confiere empleos civiles y militares, preside el Consejo de Ministros a petición del Presidente, ejerce el mando supremo de las Fuerzas Armadas y el derecho de gracia (sin indultos generales)."],
+[63,"El Rey en las relaciones internacionales","Acredita a los embajadores, manifiesta el consentimiento del Estado en los tratados y, con autorización previa de las Cortes, declara la guerra y hace la paz."],
+[64,"Refrendo de los actos del Rey","Los refrenda el Presidente del Gobierno y, en su caso, los ministros. La propuesta y nombramiento del Presidente y la disolución del art. 99.5 los refrenda el Presidente del Congreso. Responden de los actos quienes los refrendan."],
+[65,"Presupuesto y Casa del Rey","El Rey recibe de los Presupuestos del Estado una cantidad global para su Familia y Casa y la distribuye libremente. Nombra y releva libremente a los miembros civiles y militares de su Casa."]
+]};
