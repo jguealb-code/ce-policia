@@ -193,8 +193,8 @@ function vCard(it){const a=ART[it.n];
  +(it.flip?'<div class="grades"><button class="g again" data-a="grade" data-v="again"><b>Otra vez</b><small>No lo sabía</small></button><button class="g hard" data-a="grade" data-v="hard"><b>Difícil</b><small>Con dudas</small></button><button class="g good" data-a="grade" data-v="good"><b>Bien</b><small>Lo sabía</small></button><button class="g easy" data-a="grade" data-v="easy"><b>Fácil</b><small>Sin pensar</small></button></div>':'')}
 function vMatch(it){const st=n=>it.done.includes(n)?'done':'';
  return '<div class="kick">Une cada número con su contenido · ronda '+it.round+'</div><div class="match"><div>'
- +it.L.map(n=>'<button class="mt num '+st(n)+(it.sl===n?' sel':'')+(it.bad&&it.bad[0]===n?' bad':'')+'" data-a="ml" data-v="'+n+'" '+(it.done.includes(n)?'disabled':'')+'>'+n+'</button>').join('')
- +'</div><div>'+it.R.map(n=>'<button class="mt '+st(n)+(it.sr===n?' sel':'')+(it.bad&&it.bad[1]===n?' bad':'')+'" data-a="mr" data-v="'+n+'" '+(it.done.includes(n)?'disabled':'')+'>'+esc(ART[n].c)+'</button>').join('')+'</div></div>'}
+ +it.L.map(n=>'<button class="mtile num '+st(n)+(it.sl===n?' sel':'')+(it.bad&&it.bad[0]===n?' bad':'')+'" data-a="ml" data-v="'+n+'" '+(it.done.includes(n)?'disabled':'')+'>'+n+'</button>').join('')
+ +'</div><div>'+it.R.map(n=>'<button class="mtile '+st(n)+(it.sr===n?' sel':'')+(it.bad&&it.bad[1]===n?' bad':'')+'" data-a="mr" data-v="'+n+'" '+(it.done.includes(n)?'disabled':'')+'>'+esc(ART[n].c)+'</button>').join('')+'</div></div>'}
 function vTit(it){const T=tit(it.n),ans=it.ans;
  return '<div class="kick">¿En qué título está?</div><div class="q-text">'+esc(ART[it.n].c)+'</div><div class="tits">'+TITS.map(x=>'<button class="opt sm '+(ans==null?'':x.id===T.id?'ok':x.id===ans?'ko':'dim')+'" data-a="tit" data-v="'+x.id+'" '+(ans!=null?'disabled':'')+'>'+esc(x.c)+'</button>').join('')+'</div>'}
 function vFb(){const f=sess.fb,it=cur();const rows=[[f.n,'lvok']];
