@@ -111,11 +111,11 @@ body.in-sess #tabs{display:none}
 .path{color:var(--muted);font-size:13.5px;margin-top:4px}
 .match{display:grid;grid-template-columns:76px 1fr;gap:10px;margin-top:12px}
 .match>div{display:flex;flex-direction:column;gap:8px}
-.mt{min-height:58px;background:var(--card);border:2px solid var(--line);border-bottom-width:4px;border-radius:12px;padding:8px 10px;font-size:14px;text-align:left;line-height:1.25;transition:opacity .2s}
-.mt.num{font-size:22px;font-weight:850;text-align:center}
-.mt.sel{border-color:var(--pri);background:var(--pri2)}
-.mt.done{opacity:.25;border-color:var(--ok)}
-.mt.bad{border-color:var(--ko);background:var(--kobg);animation:shake .35s}
+.mtile{min-height:58px;background:var(--card);border:2px solid var(--line);border-bottom-width:4px;border-radius:12px;padding:8px 10px;font-size:14px;text-align:left;line-height:1.25;transition:opacity .2s}
+.mtile.num{font-size:22px;font-weight:850;text-align:center}
+.mtile.sel{border-color:var(--pri);background:var(--pri2)}
+.mtile.done{opacity:.25;border-color:var(--ok)}
+.mtile.bad{border-color:var(--ko);background:var(--kobg);animation:shake .35s}
 .fb{position:fixed;left:0;right:0;bottom:0;z-index:30;padding:16px 16px calc(16px + env(safe-area-inset-bottom));border-top:2px solid;animation:up .22s ease;max-height:75vh;overflow:auto}
 .fb.ok{background:var(--okbg);border-color:var(--ok)}.fb.ko{background:var(--kobg);border-color:var(--ko)}.fb.near{background:var(--nearbg);border-color:var(--near)}
 .fb .in{max-width:728px;margin:0 auto}
