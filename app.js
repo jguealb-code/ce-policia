@@ -24,11 +24,13 @@ const DAY=864e5,MIN=6e4,IVL=[0,1,3,7,16,35,80],LEN=15;
 const fdate=t=>{const d=new Date(t);if(dkey(d)===today())return 'hoy a las '+d.toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'});return d.toLocaleDateString('es-ES',{day:'numeric',month:'short'})};
 const mask=(r,n)=>r.replace(new RegExp('\\b'+n+'\\b','g'),'···');
 const exN=n=>((CE.examen||{})[n]||[]).length;
+const DT=(window.CE_DATOS||[]).filter(x=>ART[x.n]);
+const DTI={};DT.forEach(x=>{DTI[x.id]=x});
 
 /* ---------- estado ---------- */
 const KEY='ce-policia-v1';
 let S,persist=true;
-const blank=()=>({v:1,a:{},mn:{},fav:[],xp:0,days:{},best:{},goal:40,newPer:8,cronoDur:60,cardDir:'mix',ubicar:true,theme:'auto',scope:{t:'todo',nodes:[],d:1,h:169,lista:''},newDay:{d:'',c:0}});
+const blank=()=>({v:1,a:{},dt:{},mn:{},fav:[],xp:0,days:{},best:{},goal:40,newPer:8,cronoDur:60,cardDir:'mix',ubicar:true,theme:'auto',scope:{t:'todo',nodes:[],d:1,h:169,lista:''},newDay:{d:'',c:0}});
 function load(){try{const r=localStorage.getItem(KEY);S=r?Object.assign(blank(),JSON.parse(r)):blank();localStorage.setItem(KEY+'-t','1')}catch(e){persist=false;S=blank()}}
 function save(){if(!persist)return;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){persist=false;toast('No se ha podido guardar. Exporta tu progreso.')}}
 function A(n){let a=S.a[n];if(!a)a=S.a[n]={ok:0,ko:0,st:0,bx:0,due:0,cf:{}};if(!a.cf)a.cf={};return a}
@@ -40,6 +42,15 @@ function record(n,ok,o){o=o||{};const a=A(n),now=Date.now();a.last=now;
  if(ok){a.ok++;a.st++}else{a.ko++;a.st=0;if(o.chose&&o.chose!==n&&ART[o.chose])a.cf[o.chose]=(a.cf[o.chose]||0)+1}
  if(o.srs!==false){if(ok){if(!a.due||a.due<=now){a.bx=Math.min(6,a.bx+(o.easy?2:1));a.due=now+IVL[a.bx]*DAY}}else{a.bx=a.bx>=3?1:0;a.due=now+10*MIN}}
  bumpDay();if(ok)S.xp+=(o.xp||10);save()}
+
+/* ---------- datos y plazos ---------- */
+function D(id){if(!S.dt)S.dt={};let d=S.dt[id];if(!d)d=S.dt[id]={ok:0,ko:0,bx:0,due:0};return d}
+function dUpd(id,ok){const d=D(id),now=Date.now();d.last=now;
+ if(ok){d.ok++;if(!d.due||d.due<=now){d.bx=Math.min(6,d.bx+1);d.due=now+IVL[d.bx]*DAY}}else{d.ko++;d.bx=d.bx>=3?1:0;d.due=now+10*MIN}}
+function dWeight(x){const d=(S.dt||{})[x.id],m=(1+.2*exN(x.n))*(x.ex?1.3:1);if(!d||!(d.ok+d.ko))return 2.5*m;const e=d.ko/(d.ok+d.ko);let w=1+e*4+(6-d.bx)*.35;if(d.due&&d.due<=Date.now())w+=1.5;return w*m}
+function pickD(list,k){const arr=list.slice(),ws=arr.map(dWeight),out=[];
+ while(out.length<k&&arr.length){let t=0;ws.forEach(x=>t+=x);let r=Math.random()*t,i=0;for(;i<arr.length-1;i++){r-=ws[i];if(r<=0)break}out.push(arr[i]);arr.splice(i,1);ws.splice(i,1)}return out}
+const dDue=(x,now)=>{const d=(S.dt||{})[x.id];return !!(d&&d.due&&d.due<=now)};
 
 /* ---------- ámbito ---------- */
 function parseList(s){const out=new Set();String(s||'').split(/[\s,;]+/).forEach(tok=>{const m=tok.match(/^(\d+)(?:-(\d+))?$/);if(m){let a=+m[1],b=m[2]?+m[2]:a;if(a>b)[a,b]=[b,a];for(let i=Math.max(1,a);i<=Math.min(169,b);i++)out.add(i)}});return [...out].sort((x,y)=>x-y)}
@@ -77,21 +88,27 @@ function mkMC(n,show){show=show||(Math.random()<.65?'num':'con');const opts=shuf
  return show==='num'?{t:'mc',n,show,opts,kick:'¿Qué artículo regula?',q:ART[n].c}:{t:'mc',n,show,opts,kick:'¿Qué regula el artículo?',big:n}}
 function mkEsc(n,ub){const w=6;let lo=Math.max(1,n-Math.floor(Math.random()*(w+1)));const hi=Math.min(169,lo+w);if(hi-lo<w)lo=Math.max(1,hi-w);return {t:'esc',n,ub:!!ub,step:ub?0:1,h:0,win:[lo,hi]}}
 function escHints(it){const T=tit(it.n),L=leaf(it.n),l=[];if(!it.tmsg)l.push(T.s+' ('+T.d+'-'+T.h+')');if(L!==T)l.push(L.s+' ('+L.d+'-'+L.h+')');l.push('Entre el '+it.win[0]+' y el '+it.win[1]);return l}
+function mkDato(x){return {t:'dmc',n:x.n,d:x,opts:shuf([x.a,...x.d])}}
+function mkDatoArt(x){return {t:'mc',n:x.n,show:'num',opts:shuf([x.n,...distract(x.n,2)]),kick:'¿En qué artículo está?',q:x.q+': '+x.a,dId:x.id,srs:false}}
 
 const BUILD={
  srs(p){const now=Date.now();if(S.newDay.d!==today())S.newDay={d:today(),c:0};
   const due=p.filter(n=>S.a[n]&&S.a[n].due&&S.a[n].due<=now).sort((a,b)=>S.a[a].due-S.a[b].due).slice(0,40);
   const room=Math.max(0,S.newPer-S.newDay.c);
   const fresh=p.filter(n=>!S.a[n]||!S.a[n].due).sort((a,b)=>exN(b)-exN(a)).slice(0,room);
-  if(!due.length&&!fresh.length){const next=p.filter(n=>S.a[n]&&S.a[n].due).map(n=>S.a[n].due);
+  const set=new Set(p),dd=DT.filter(x=>set.has(x.n)&&dDue(x,now)).slice(0,20).map(mkDato);
+  if(!due.length&&!fresh.length&&!dd.length){const next=p.filter(n=>S.a[n]&&S.a[n].due).map(n=>S.a[n].due);
    return {title:'Repaso al día',empty:room===0&&p.some(n=>!S.a[n]||!S.a[n].due)?'Has visto hoy todos los artículos nuevos que tienes configurados. Puedes subir el límite en Ajustes.':'No tienes artículos pendientes en este ámbito.'+(next.length?' El siguiente vence '+fdate(Math.min(...next))+'.':'')+' Mientras tanto puedes practicar en cualquier otro modo.'}}
   const items=[];
   for(let i=0;i<fresh.length;i+=3){const g=fresh.slice(i,i+3);g.forEach(n=>items.push({t:'card',n,dir:'con',nuevo:true,flip:true}));g.forEach(n=>items.push(mkMC(n,'num')))}
-  const dueItems=shuf(due).map(n=>S.a[n].bx>=2?mkEsc(n,false):mkMC(n));
+  const dueItems=shuf([...due.map(n=>S.a[n].bx>=2?mkEsc(n,false):mkMC(n)),...dd]);
   const out=[];let a=0,b=0;while(a<items.length||b<dueItems.length){if(a<items.length&&(b>=dueItems.length||Math.random()<.5))out.push(items[a++]);else out.push(dueItems[b++])}
   return out},
  tarjetas:p=>seq(p,20).map(n=>({t:'card',n,dir:S.cardDir==='mix'?(Math.random()<.5?'num':'con'):S.cardDir})),
  test:p=>seq(p,LEN).map(n=>mkMC(n)),
+ datos(p){if(!DT.length)return {title:'Faltan los datos',empty:'No se ha cargado el archivo plazos.js. Súbelo a la misma carpeta que index.html.'};
+  const set=new Set(p);let l=DT.filter(x=>set.has(x.n));if(l.length<5)l=DT;
+  return pickD(l,Math.min(LEN,l.length)).map(x=>Math.random()<.75?mkDato(x):mkDatoArt(x))},
  escrito:p=>seq(p,LEN).map(n=>mkEsc(n,S.ubicar)),
  emparejar(p){const pk=pickW(p,Math.min(15,p.length)),items=[];for(let i=0,r=1;i<pk.length;i+=5,r++){const ns=pk.slice(i,i+5);if(ns.length<2)break;items.push({t:'match',L:shuf(ns),R:shuf(ns),done:[],sl:null,sr:null,round:r})}
   return items.length?items:{empty:'Necesitas al menos dos artículos en el ámbito de estudio.'}},
@@ -115,6 +132,7 @@ const BUILD={
 const MODES=[
  {id:'tarjetas',nom:'Tarjetas',d:'Número y contenido, te autoevalúas',ic:'⇄',col:'#7c3aed'},
  {id:'test',nom:'Test',d:'Tres opciones',ic:'ABC',col:'#0891b2'},
+ {id:'datos',nom:'Datos y plazos',d:'Cifras, plazos y mayorías',ic:'72h',col:'#0369a1'},
  {id:'escrito',nom:'Respuesta escrita',d:'Escribe el número, con pistas',ic:'123',col:'#0f766e'},
  {id:'emparejar',nom:'Emparejar',d:'Une números y contenidos',ic:'⇌',col:'#c2410c'},
  {id:'crono',nom:'Contrarreloj',d:'',ic:'60s',col:'#be123c'},
@@ -138,9 +156,12 @@ function startMode(m,o){o=o||{};const p=o.pool&&o.pool.length?o.pool:pool();
  render();window.scrollTo(0,0)}
 function tick(){if(!sess||sess.m!=='crono'||sess.end)return;const left=Math.max(0,sess.crono.end-Date.now());const pb=$('#pbar');if(pb)pb.style.width=(left/(sess.crono.dur*10))+'%';const ct=$('#ctime');if(ct)ct.textContent=Math.ceil(left/1000)+' s';if(left<=0)finish()}
 function fail(n){if(!sess.failed.includes(n))sess.failed.push(n)}
-const RQ=['srs','test','escrito','errores','tarjetas','confusiones'];
-function requeue(it){if(!RQ.includes(sess.m)||(it.rq||0)>=2)return;const c=it.t==='card'?{t:'card',n:it.n,dir:it.dir}:mkMC(it.n,'num');c.rq=(it.rq||0)+1;if(it.pair)c.pair=it.pair;sess.items.splice(Math.min(sess.items.length,sess.i+4),0,c)}
+const RQ=['srs','test','datos','escrito','errores','tarjetas','confusiones'];
+function requeue(it){if(!RQ.includes(sess.m)||(it.rq||0)>=2)return;
+ const c=it.t==='dmc'?mkDato(it.d):it.dId&&DTI[it.dId]?mkDatoArt(DTI[it.dId]):it.t==='card'?{t:'card',n:it.n,dir:it.dir}:mkMC(it.n,'num');
+ c.rq=(it.rq||0)+1;if(it.pair)c.pair=it.pair;sess.items.splice(Math.min(sess.items.length,sess.i+4),0,c)}
 function result(it,ok,o){o=o||{};const xp=ok?(o.xp||10)+(sess.combo>=4?3:0):0;
+ if(it.dId)dUpd(it.dId,ok);
  record(it.n,ok,{chose:it.noCf?null:o.chose,xp,srs:it.srs!==false});
  if(ok){sess.ok++;sess.combo++;sess.best=Math.max(sess.best,sess.combo);sess.xp+=xp}else{sess.ko++;sess.combo=0;fail(it.n);requeue(it)}
  sess.fb={st:ok?'ok':o.near?'near':'ko',n:it.n,chose:o.chose,ttl:ok?rnd(['Correcto','Bien','Eso es']):o.near?'Muy cerca':'No era ese'};render()}
@@ -148,6 +169,11 @@ function answerMC(v){const it=cur();if(!it||it.t!=='mc'||it.ans!=null)return;it.
  if(sess.m==='crono'){record(it.n,ok,{chose:v,xp:8});if(ok){sess.ok++;sess.combo++;sess.best=Math.max(sess.best,sess.combo);sess.xp+=8}else{sess.ko++;sess.combo=0;fail(it.n)}render();
   setTimeout(()=>{if(!sess||sess.end||cur()!==it)return;const nx=pickW(sess.pool,1,new Set([it.n]))[0]||it.n;sess.items.push(mkMC(nx,'num'));sess.i++;render()},ok?300:1100);return}
  result(it,ok,{chose:v})}
+function answerDMC(i){const it=cur();if(!it||it.t!=='dmc'||it.ans!=null||it.opts[i]==null)return;it.ans=i;const x=it.d,v=it.opts[i],ok=v===x.a;
+ const xp=ok?10+(sess.combo>=4?3:0):0;
+ dUpd(x.id,ok);bumpDay();if(ok)S.xp+=xp;save();
+ if(ok){sess.ok++;sess.combo++;sess.best=Math.max(sess.best,sess.combo);sess.xp+=xp}else{sess.ko++;sess.combo=0;fail(x.n);requeue(it)}
+ sess.fb={st:ok?'ok':'ko',n:x.n,d:x,chose:v,ttl:ok?rnd(['Correcto','Bien','Eso es']):'No era eso'};render()}
 function answerEsc(){const it=cur();if(!it||it.t!=='esc'||it.ans!=null)return;const v=parseInt(($('#ans')||{}).value,10);
  if(!(v>=1&&v<=169)){toast('Escribe un número del 1 al 169');return}
  it.ans=v;const ok=v===it.n;result(it,ok,{chose:v,xp:Math.max(5,15-it.h*4),near:!ok&&Math.abs(v-it.n)<=2})}
@@ -177,6 +203,9 @@ function vMC(it){const ans=it.ans,cls=o=>ans==null?'':o===it.n?'ok':o===ans?'ko'
  if(it.show==='num')h+='<div class="opts3">'+it.opts.map((o,i)=>'<button class="opt num '+cls(o)+'" data-a="mc" data-v="'+o+'" '+dis+'><small>'+(i+1)+'</small>'+o+'</button>').join('')+'</div>';
  else h+=it.opts.map((o,i)=>'<button class="opt '+cls(o)+'" data-a="mc" data-v="'+o+'" '+dis+'><small>'+(i+1)+'</small>'+esc(ART[o].c)+(ans!=null&&it.reveal?' <em>· art. '+o+'</em>':'')+'</button>').join('');
  return h}
+function vDMC(it){const x=it.d,ans=it.ans,cls=i=>ans==null?'':it.opts[i]===x.a?'ok':i===ans?'ko':'dim',dis=ans!=null?'disabled':'';
+ return '<div class="kick">Datos y plazos</div><div class="pre"><span class="num lvn">'+esc(x.ap)+'</span><span>'+esc(ART[x.n].c)+'</span></div><div class="q-text">'+esc(x.q)+'</div>'
+ +it.opts.map((o,i)=>'<button class="opt '+cls(i)+'" data-a="dmc" data-v="'+i+'" '+dis+'><small>'+(i+1)+'</small>'+esc(o)+'</button>').join('')}
 function vEsc(it){const a=ART[it.n],T=tit(it.n);
  let h='<div class="kick">Escribe el número del artículo</div><div class="q-text">'+esc(a.c)+'</div>';
  h+=it.showR?'<p class="resum">'+esc(mask(a.r,it.n))+'</p>':'<button class="link" data-a="showr">Ver resumen</button>';
@@ -199,14 +228,20 @@ function vMatch(it){const st=n=>it.done.includes(n)?'done':'';
  +'</div><div>'+it.R.map(n=>'<button class="mtile '+st(n)+(it.sr===n?' sel':'')+(it.bad&&it.bad[1]===n?' bad':'')+'" data-a="mr" data-v="'+n+'" '+(it.done.includes(n)?'disabled':'')+'>'+esc(ART[n].c)+'</button>').join('')+'</div></div>'}
 function vTit(it){const T=tit(it.n),ans=it.ans;
  return '<div class="kick">¿En qué título está?</div><div class="q-text">'+esc(ART[it.n].c)+'</div><div class="tits">'+TITS.map(x=>'<button class="opt sm '+(ans==null?'':x.id===T.id?'ok':x.id===ans?'ko':'dim')+'" data-a="tit" data-v="'+x.id+'" '+(ans!=null?'disabled':'')+'>'+esc(x.c)+'</button>').join('')+'</div>'}
-function vFb(){const f=sess.fb,it=cur();const rows=[[f.n,'lvok']];
+function vFb(){const f=sess.fb,it=cur();
+ const head='<div class="fb '+f.st+'"><div class="in"><div class="fbt">'+f.ttl+(f.st==='ok'&&sess.combo>=3?'<small>'+sess.combo+' seguidas</small>':'')+'</div>';
+ const foot='<div class="row2"><button class="btn ghost" data-a="art" data-v="'+f.n+'">Ver artículo</button><button class="btn '+f.st+'" data-a="next">Continuar</button></div></div></div>';
+ if(f.d){const x=f.d;
+  return head+'<div class="cmp"><span class="num lvok">'+esc(x.ap)+'</span><span>'+esc(x.a)+'</span></div>'
+  +(f.st!=='ok'?'<div class="cmp"><span class="num lvko">✕</span><span>'+esc(f.chose)+'</span></div>':'')
+  +'<div class="path">'+esc(x.q)+' · '+esc(locShort(x.n))+'</div>'+foot}
+ const rows=[[f.n,'lvok']];
  if(it.pair){const o=it.pair[0]===f.n?it.pair[1]:it.pair[0];rows.push([o,f.st==='ok'?'lvn':'lvko'])}
  else if(f.st!=='ok'&&f.chose&&ART[f.chose]&&f.chose!==f.n)rows.push([f.chose,'lvko']);
  const mn=f.st!=='ok'?(S.mn[f.n]||CE.mnemo[f.n]):'';
- return '<div class="fb '+f.st+'"><div class="in"><div class="fbt">'+f.ttl+(f.st==='ok'&&sess.combo>=3?'<small>'+sess.combo+' seguidas</small>':'')+'</div>'
- +rows.map(([n,c])=>'<div class="cmp"><span class="num '+c+'">'+n+'</span><span>'+esc(ART[n].c)+'</span></div>').join('')
- +'<div class="path">'+esc(locShort(f.n))+'</div>'+(mn?'<div class="mn">'+esc(mn)+'</div>':'')
- +'<div class="row2"><button class="btn ghost" data-a="art" data-v="'+f.n+'">Ver artículo</button><button class="btn '+f.st+'" data-a="next">Continuar</button></div></div></div>'}
+ return head+rows.map(([n,c])=>'<div class="cmp"><span class="num '+c+'">'+n+'</span><span>'+esc(ART[n].c)+'</span></div>').join('')
+ +(it.dId&&DTI[it.dId]?'<div class="path">'+esc(DTI[it.dId].q)+': '+esc(DTI[it.dId].a)+' (art. '+esc(DTI[it.dId].ap)+')</div>':'')
+ +'<div class="path">'+esc(locShort(f.n))+'</div>'+(mn?'<div class="mn">'+esc(mn)+'</div>':'')+foot}
 function vEnd(){const t=sess.ok+sess.ko,p=t?Math.round(sess.ok/t*100):0,cr=sess.m==='crono';
  return '<div class="endw anim"><div class="kick">Sesión terminada</div><div class="end-big">'+(cr?sess.ok:p+'%')+'</div>'
  +'<div class="kpis"><div><b>'+sess.ok+'</b><small>aciertos</small></div><div><b>'+sess.ko+'</b><small>errores</small></div><div><b>+'+sess.xp+'</b><small>XP</small></div><div><b>'+sess.best+'</b><small>mejor racha</small></div></div>'
@@ -216,15 +251,16 @@ function vEnd(){const t=sess.ok+sess.ko,p=t?Math.round(sess.ok/t*100):0,cr=sess.
 function vSess(){if(sess.end)return vEnd();const it=cur(),cr=sess.m==='crono';
  const left=cr?Math.max(0,sess.crono.end-Date.now()):0;const pr=cr?left/(sess.crono.dur*10):Math.round(sess.i/sess.items.length*100);
  const right=cr?'<span class="chip hot" id="ctime">'+Math.ceil(left/1000)+' s</span>':sess.combo>=3?'<span class="chip hot">'+sess.combo+' seguidas</span>':'<span class="chip ghost">'+sess.ok+' ✓</span>';
- const body={mc:vMC,esc:vEsc,card:vCard,match:vMatch,tit:vTit}[it.t](it);
+ const body={mc:vMC,dmc:vDMC,esc:vEsc,card:vCard,match:vMatch,tit:vTit}[it.t](it);
  const an=sess.anim!==sess.i?' anim':'';sess.anim=sess.i;
  return '<div class="stop"><button class="x" data-a="quit" aria-label="Salir">×</button><div class="bar"><i id="pbar" style="width:'+pr+'%"></i></div>'+right+'</div><div class="qwrap'+an+'">'+body+'</div>'+(sess.fb?vFb():'')}
 
 /* ---------- vistas principales ---------- */
 function miniBar(d,h){let s=0,c=0;for(let i=d;i<=h;i++){c++;const a=S.a[i];if(a)s+=a.bx}const p=Math.round(s/(6*c)*100);return '<span class="mbw"><span class="mb"><i style="width:'+p+'%"></i></span><span class="mbp">'+p+'%</span></span>'}
 const lvc=n=>seen(n)?'lv'+S.a[n].bx:'lvn';
-function vInicio(){const p=pool(),now=Date.now();let due=0,nuevos=0,dom=0;
+function vInicio(){const p=pool(),now=Date.now(),set=new Set(p);let due=0,nuevos=0,dom=0;
  p.forEach(n=>{const a=S.a[n];if(!a||!a.due)nuevos++;else{if(a.due<=now)due++;if(a.bx>=4)dom++}});
+ DT.forEach(x=>{if(set.has(x.n)&&dDue(x,now))due++});
  const hoy=S.days[today()]||0,pct=Math.min(100,Math.round(hoy/S.goal*100));
  const room=S.newDay.d===today()?Math.max(0,S.newPer-S.newDay.c):S.newPer,nv=Math.min(nuevos,room);
  return '<header class="top"><div class="brand">CE <span>Policía</span></div><span class="chip">Nivel '+lvl()+' · '+S.xp+' XP</span></header>'
@@ -247,11 +283,15 @@ function vMapa(){return '<header class="top"><div class="brand">Mapa</div><span 
 function vProg(){let sn=0,dom=0,ok=0,ko=0,sb=0;NUMS.forEach(n=>{const a=S.a[n];if(!a)return;if(a.ok+a.ko)sn++;ok+=a.ok;ko+=a.ko;sb+=a.bx;if(a.bx>=4)dom++});
  const tot=ok+ko,worst=NUMS.filter(n=>S.a[n]&&S.a[n].ko).sort((a,b)=>errScore(b)-errScore(a)).slice(0,10),pairs=confPairs(NUMS).slice(0,8);
  const ds=[];for(let i=13;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);const k=dkey(d);ds.push({v:S.days[k]||0,l:d.getDate()})}const mx=Math.max(S.goal,...ds.map(x=>x.v));
+ const dst=S.dt||{},dS=DT.map(x=>dst[x.id]).filter(Boolean),dSeen=dS.filter(d=>d.ok+d.ko).length,dDom=dS.filter(d=>d.bx>=4).length,dOk=dS.reduce((s,d)=>s+d.ok,0),dKo=dS.reduce((s,d)=>s+d.ko,0);
+ const dWorst=DT.filter(x=>dst[x.id]&&dst[x.id].ko).sort((a,b)=>{const A=dst[a.id],B=dst[b.id];return (B.ko/(B.ok+B.ko))-(A.ko/(A.ok+A.ko))||B.ko-A.ko}).slice(0,6);
  return '<header class="top"><div class="brand">Progreso</div></header>'
  +'<div class="card"><div class="kpis"><div><b>'+Math.round(sb/(6*169)*100)+'%</b><small>dominio global</small></div><div><b>'+dom+'</b><small>dominados</small></div><div><b>'+sn+'</b><small>vistos</small></div><div><b>'+(tot?Math.round(ok/tot*100)+'%':'-')+'</b><small>aciertos</small></div></div>'
  +'<div class="kpis sm" style="margin:0"><div><b>'+racha()+'</b><small>racha de días</small></div><div><b>'+S.xp+'</b><small>XP</small></div><div><b>'+(S.best['c'+S.cronoDur]||0)+'</b><small>récord '+S.cronoDur+' s</small></div></div></div>'
  +'<div class="card"><h3>Los 169 artículos</h3><div class="heat">'+NUMS.map(n=>'<button class="hc '+lvc(n)+'" data-a="art" data-v="'+n+'">'+n+'</button>').join('')+'</div>'
  +'<div class="legend"><i class="lvn"></i>sin ver <i class="lv0"></i><i class="lv1"></i><i class="lv2"></i><i class="lv3"></i><i class="lv4"></i><i class="lv5"></i><i class="lv6"></i>nivel 0 a 6</div></div>'
+ +'<div class="card"><h3>Datos y plazos</h3><div class="kpis sm"><div><b>'+dSeen+'<span>/'+DT.length+'</span></b><small>vistos</small></div><div><b>'+dDom+'</b><small>dominados</small></div><div><b>'+(dOk+dKo?Math.round(dOk/(dOk+dKo)*100)+'%':'-')+'</b><small>aciertos</small></div></div>'
+ +(dWorst.length?dWorst.map(x=>'<button class="arow" data-a="art" data-v="'+x.n+'"><span class="num lvko">'+esc(x.ap)+'</span><span>'+esc(x.q)+': '+esc(x.a)+'</span></button>').join(''):'<p class="muted small">Todavía sin fallos en este modo.</p>')+'</div>'
  +'<div class="card"><h3>Por títulos</h3>'+TITS.map(T=>'<div class="tb"><span>'+esc(T.c)+'</span>'+miniBar(T.d,T.h)+'</div>').join('')+'</div>'
  +'<div class="card"><h3>Más fallados</h3>'+(worst.length?worst.map(n=>{const a=S.a[n];return '<button class="arow" data-a="art" data-v="'+n+'"><span class="num '+lvc(n)+'">'+n+'</span><span>'+esc(ART[n].c)+'</span><em>'+a.ko+' fallos · '+Math.round(a.ok/(a.ok+a.ko)*100)+'%</em></button>'}).join(''):'<p class="muted small">Todavía sin fallos registrados.</p>')+'</div>'
  +'<div class="card"><h3>Parejas que confundes</h3>'+(pairs.length?pairs.map(x=>'<div class="pair"><button class="chip" data-a="art" data-v="'+x.a+'">'+x.a+'</button><span>y</span><button class="chip" data-a="art" data-v="'+x.b+'">'+x.b+'</button><small>'+x.v+(x.v===1?' vez':' veces')+'</small></div>').join(''):'<p class="muted small">Aparecen cuando respondes un número por otro.</p>')+'</div>'
@@ -271,7 +311,8 @@ function vAjustes(){return '<header class="top"><div class="brand">Ajustes</div>
  +'<button class="btn ghost danger" data-a="reset">Borrar todo el progreso</button></div>'
  +'<div class="card"><h3>Cómo funciona</h3><p class="small">Cada artículo tiene un nivel de 0 a 6. Si aciertas cuando le toca repaso, sube de nivel y el siguiente repaso se aleja (1, 3, 7, 16, 35 y 80 días). Si fallas, baja y vuelve a salir a los 10 minutos. Practicar fuera de plazo en otros modos registra aciertos y fallos, pero no sube el nivel, para que repetir el mismo día no infle el dominio. Un artículo cuenta como dominado a partir del nivel 4.</p>'
  +'<p class="small">Cuando respondes un número por otro, la app guarda la pareja y la usa en el modo Confusiones y como distractor en los test.</p>'
- +'<p class="small">Los artículos que han salido en exámenes oficiales aparecen algo más en todos los modos, y en el repaso del día los nuevos empiezan por ellos.</p></div>'
+ +'<p class="small">Los artículos que han salido en exámenes oficiales aparecen algo más en todos los modos, y en el repaso del día los nuevos empiezan por ellos.</p>'
+ +'<p class="small">En Datos y plazos cada dato tiene su propio nivel, con los mismos intervalos. Cuando a un dato le toca repaso, entra también en el repaso del día. Los datos que ya han caído en algún examen salen más a menudo.</p></div>'
  +'<div class="card"><h3>Fuentes</h3><p class="small">Texto: Constitución Española, versión consolidada del BOE (BOE-A-1978-31229), con las reformas de 1992 (art. 13.2), 2011 (art. 135), 2024 (art. 49) y 2026 (art. 69.3). Los resúmenes y las reglas mnemotécnicas son material de estudio propio. Los artículos de la Constitución no tienen título oficial.</p><p class="small">Artículos salidos en examen: cuestionarios oficiales de Escala Básica de las promociones XXXIX a XLIII completos y preguntas sueltas de las promociones XXXI a XXXVIII. La asignación de cada pregunta a un artículo es criterio propio.</p></div>'}
 const ICON={
  inicio:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>',
@@ -288,11 +329,12 @@ function render(){const app=$('#app');
 function openSheet(html){const el=$('#sheet');el.innerHTML='<div class="ov" data-a="close"></div><div class="panel"><button class="x sx" data-a="close" aria-label="Cerrar">×</button>'+html+'</div>';el.classList.add('on');document.body.style.overflow='hidden'}
 function closeSheet(){const el=$('#sheet');el.classList.remove('on');el.innerHTML='';document.body.style.overflow='';if(!sess)render()}
 function openArt(n){if(!(n>=1&&n<=169))return;const a=S.a[n]||{ok:0,ko:0,st:0,bx:0,due:0,cf:{}},tot=a.ok+a.ko,lit=TX()[n],seed=CE.mnemo[n];
- const cf=Object.entries(a.cf||{}).sort((x,y)=>y[1]-x[1]).slice(0,5);
+ const cf=Object.entries(a.cf||{}).sort((x,y)=>y[1]-x[1]).slice(0,5),dl=DT.filter(x=>x.n===n);
  openSheet('<div class="sh-nav"><button class="ib" data-a="art" data-v="'+(n-1)+'" '+(n<=1?'disabled':'')+'>‹</button><div class="sh-num">Art. '+n+'</div><button class="ib" data-a="art" data-v="'+(n+1)+'" '+(n>=169?'disabled':'')+'>›</button></div>'
  +'<h2>'+esc(ART[n].c)+'</h2><p class="path">'+esc(locTxt(n))+'</p>'
  +(exN(n)?'<p class="small">Ha salido en examen: '+(exN(n)>1?'promociones ':'promoción ')+CE.examen[n].join(', ')+'.</p>':'')
  +'<h3>Resumen</h3><p>'+esc(ART[n].r)+'</p><p class="muted small">Resumen orientativo. Los artículos no tienen título oficial.</p>'
+ +(dl.length?'<h3>Datos que se preguntan</h3>'+dl.map(x=>'<p class="small"><span class="rng">'+esc(x.ap)+'</span> '+esc(x.q)+': '+esc(x.a)+'</p>').join(''):'')
  +'<h3>Texto literal</h3>'+(lit?'<div class="lit">'+esc(lit)+'</div>':'<p class="muted small">El texto literal todavía no está cargado en esta copia de la app.</p>')
  +'<a class="link" href="https://www.boe.es/buscar/act.php?id=BOE-A-1978-31229#a'+n+'" target="_blank" rel="noopener">Ver en el BOE</a>'
  +'<h3>Regla mnemotécnica</h3>'+(seed?'<p class="seed"><small>Sugerencia</small>'+esc(seed)+'</p>':'')
@@ -336,7 +378,7 @@ const ACT={
  start:v=>startMode(v),
  scope:()=>scopeSheet(),scopeok:()=>applyScope(),
  art:v=>openArt(+v),close:()=>closeSheet(),quit:()=>quit(),
- next:()=>next(),mc:v=>answerMC(+v),
+ next:()=>next(),mc:v=>answerMC(+v),dmc:v=>answerDMC(+v),
  flip:()=>{const it=cur();if(it&&!it.flip){it.flip=true;render()}},
  grade:v=>gradeCard(v),seen:()=>seenCard(),
  hint:()=>{const it=cur();if(it&&it.ans==null&&it.h<escHints(it).length){it.h++;render()}},
@@ -368,12 +410,13 @@ document.addEventListener('keydown',e=>{
  if(sess.fb){if(e.key==='Enter'){e.preventDefault();next()}return}
  const it=cur();if(!it)return;
  if(it.t==='mc'&&it.ans==null&&/^[1-4]$/.test(e.key)){const o=it.opts[+e.key-1];if(o!=null)answerMC(o)}
+ else if(it.t==='dmc'&&it.ans==null&&/^[1-3]$/.test(e.key))answerDMC(+e.key-1);
  else if(it.t==='card'){if(it.nuevo){if(e.key==='Enter'){e.preventDefault();seenCard()}}
   else if(!it.flip&&(e.key===' '||e.key==='Enter')){e.preventDefault();it.flip=true;render()}
   else if(it.flip&&/^[1-4]$/.test(e.key))gradeCard(['again','hard','good','easy'][+e.key-1])}
 });
 
 /* ---------- arranque ---------- */
-load();if(!S.newDay)S.newDay={d:'',c:0};applyTheme();render();
+load();if(!S.newDay)S.newDay={d:'',c:0};if(!S.dt)S.dt={};applyTheme();render();
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 })();
