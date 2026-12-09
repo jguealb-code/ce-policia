@@ -23,6 +23,7 @@ const today=()=>dkey(new Date());
 const DAY=864e5,MIN=6e4,IVL=[0,1,3,7,16,35,80],LEN=15;
 const fdate=t=>{const d=new Date(t);if(dkey(d)===today())return 'hoy a las '+d.toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'});return d.toLocaleDateString('es-ES',{day:'numeric',month:'short'})};
 const mask=(r,n)=>r.replace(new RegExp('\\b'+n+'\\b','g'),'···');
+const exN=n=>((CE.examen||{})[n]||[]).length;
 
 /* ---------- estado ---------- */
 const KEY='ce-policia-v1';
@@ -47,14 +48,15 @@ function rawPool(){const s=S.scope;let r=[];
  else if(s.t==='lista')r=parseList(s.lista);
  else if(s.t==='estructura'){const st=new Set();(s.nodes||[]).forEach(id=>{const x=NODE[id];if(x)for(let i=x.d;i<=x.h;i++)st.add(i)});r=[...st].sort((a,b)=>a-b)}
  else if(s.t==='policial')r=CE.policial.slice();
+ else if(s.t==='examen')r=NUMS.filter(n=>exN(n));
  else if(s.t==='favoritos')r=S.fav.slice().sort((a,b)=>a-b);
  else r=NUMS.slice();
  return r}
 const pool=()=>{const r=rawPool();return r.length?r:NUMS.slice()};
-function scopeLabel(){const s=S.scope;switch(s.t){case 'rango':return 'Artículos '+s.d+' a '+s.h;case 'lista':return 'Lista: '+(s.lista||'vacía');case 'estructura':return s.nodes.length?s.nodes.map(id=>NODE[id]?NODE[id].s:'').join(', '):'Selección vacía';case 'policial':return 'Materias policiales';case 'favoritos':return 'Marcados ('+S.fav.length+')';default:return 'Toda la Constitución'}}
+function scopeLabel(){const s=S.scope;switch(s.t){case 'rango':return 'Artículos '+s.d+' a '+s.h;case 'lista':return 'Lista: '+(s.lista||'vacía');case 'estructura':return s.nodes.length?s.nodes.map(id=>NODE[id]?NODE[id].s:'').join(', '):'Selección vacía';case 'policial':return 'Materias policiales';case 'examen':return 'Salidos en examen';case 'favoritos':return 'Marcados ('+S.fav.length+')';default:return 'Toda la Constitución'}}
 
 /* ---------- selección y distractores ---------- */
-function weight(n){const a=S.a[n];if(!a||!(a.ok+a.ko))return 2.5;const e=a.ko/(a.ok+a.ko);let w=1+e*4+(6-a.bx)*.35;if(a.due&&a.due<=Date.now())w+=1.5;return w}
+function weight(n){const a=S.a[n],x=1+.2*exN(n);if(!a||!(a.ok+a.ko))return 2.5*x;const e=a.ko/(a.ok+a.ko);let w=1+e*4+(6-a.bx)*.35;if(a.due&&a.due<=Date.now())w+=1.5;return w*x}
 function pickW(list,k,ex){ex=ex||new Set();const arr=list.filter(n=>!ex.has(n)),ws=arr.map(weight),out=[];
  while(out.length<k&&arr.length){let t=0;ws.forEach(x=>t+=x);let r=Math.random()*t,i=0;for(;i<arr.length-1;i++){r-=ws[i];if(r<=0)break}out.push(arr[i]);arr.splice(i,1);ws.splice(i,1)}return out}
 function seq(p,k){const out=[];let g=0;while(out.length<k&&g++<30){out.push(...pickW(p,Math.min(k-out.length,p.length),new Set(out.length?[out[out.length-1]]:[])))}return out}
@@ -80,7 +82,7 @@ const BUILD={
  srs(p){const now=Date.now();if(S.newDay.d!==today())S.newDay={d:today(),c:0};
   const due=p.filter(n=>S.a[n]&&S.a[n].due&&S.a[n].due<=now).sort((a,b)=>S.a[a].due-S.a[b].due).slice(0,40);
   const room=Math.max(0,S.newPer-S.newDay.c);
-  const fresh=p.filter(n=>!S.a[n]||!S.a[n].due).slice(0,room);
+  const fresh=p.filter(n=>!S.a[n]||!S.a[n].due).sort((a,b)=>exN(b)-exN(a)).slice(0,room);
   if(!due.length&&!fresh.length){const next=p.filter(n=>S.a[n]&&S.a[n].due).map(n=>S.a[n].due);
    return {title:'Repaso al día',empty:room===0&&p.some(n=>!S.a[n]||!S.a[n].due)?'Has visto hoy todos los artículos nuevos que tienes configurados. Puedes subir el límite en Ajustes.':'No tienes artículos pendientes en este ámbito.'+(next.length?' El siguiente vence '+fdate(Math.min(...next))+'.':'')+' Mientras tanto puedes practicar en cualquier otro modo.'}}
   const items=[];
@@ -268,8 +270,9 @@ function vAjustes(){return '<header class="top"><div class="brand">Ajustes</div>
  +'<div class="row2"><button class="btn ghost" data-a="copy">Copiar como texto</button><button class="btn ghost" data-a="pastesheet">Pegar texto</button></div>'
  +'<button class="btn ghost danger" data-a="reset">Borrar todo el progreso</button></div>'
  +'<div class="card"><h3>Cómo funciona</h3><p class="small">Cada artículo tiene un nivel de 0 a 6. Si aciertas cuando le toca repaso, sube de nivel y el siguiente repaso se aleja (1, 3, 7, 16, 35 y 80 días). Si fallas, baja y vuelve a salir a los 10 minutos. Practicar fuera de plazo en otros modos registra aciertos y fallos, pero no sube el nivel, para que repetir el mismo día no infle el dominio. Un artículo cuenta como dominado a partir del nivel 4.</p>'
- +'<p class="small">Cuando respondes un número por otro, la app guarda la pareja y la usa en el modo Confusiones y como distractor en los test.</p></div>'
-  +'<div class="card"><h3>Fuentes</h3><p class="small">Texto: Constitución Española, versión consolidada del BOE (BOE-A-1978-31229), con las reformas de 1992 (art. 13.2), 2011 (art. 135), 2024 (art. 49) y 2026 (art. 69.3). Los resúmenes y las reglas mnemotécnicas son material de estudio propio. Los artículos de la Constitución no tienen título oficial.</p><p class="small">Artículos salidos en examen: cuestionarios oficiales de Escala Básica de las promociones XXXIX a XLIII completos y preguntas sueltas de las promociones XXXI a XXXVIII. La asignación de cada pregunta a un artículo es criterio propio.</p></div>'}
+ +'<p class="small">Cuando respondes un número por otro, la app guarda la pareja y la usa en el modo Confusiones y como distractor en los test.</p>'
+ +'<p class="small">Los artículos que han salido en exámenes oficiales aparecen algo más en todos los modos, y en el repaso del día los nuevos empiezan por ellos.</p></div>'
+ +'<div class="card"><h3>Fuentes</h3><p class="small">Texto: Constitución Española, versión consolidada del BOE (BOE-A-1978-31229), con las reformas de 1992 (art. 13.2), 2011 (art. 135), 2024 (art. 49) y 2026 (art. 69.3). Los resúmenes y las reglas mnemotécnicas son material de estudio propio. Los artículos de la Constitución no tienen título oficial.</p><p class="small">Artículos salidos en examen: cuestionarios oficiales de Escala Básica de las promociones XXXIX a XLIII completos y preguntas sueltas de las promociones XXXI a XXXVIII. La asignación de cada pregunta a un artículo es criterio propio.</p></div>'}
 const ICON={
  inicio:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>',
  mapa:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/></svg>',
@@ -288,6 +291,7 @@ function openArt(n){if(!(n>=1&&n<=169))return;const a=S.a[n]||{ok:0,ko:0,st:0,bx
  const cf=Object.entries(a.cf||{}).sort((x,y)=>y[1]-x[1]).slice(0,5);
  openSheet('<div class="sh-nav"><button class="ib" data-a="art" data-v="'+(n-1)+'" '+(n<=1?'disabled':'')+'>‹</button><div class="sh-num">Art. '+n+'</div><button class="ib" data-a="art" data-v="'+(n+1)+'" '+(n>=169?'disabled':'')+'>›</button></div>'
  +'<h2>'+esc(ART[n].c)+'</h2><p class="path">'+esc(locTxt(n))+'</p>'
+ +(exN(n)?'<p class="small">Ha salido en examen: '+(exN(n)>1?'promociones ':'promoción ')+CE.examen[n].join(', ')+'.</p>':'')
  +'<h3>Resumen</h3><p>'+esc(ART[n].r)+'</p><p class="muted small">Resumen orientativo. Los artículos no tienen título oficial.</p>'
  +'<h3>Texto literal</h3>'+(lit?'<div class="lit">'+esc(lit)+'</div>':'<p class="muted small">El texto literal todavía no está cargado en esta copia de la app.</p>')
  +'<a class="link" href="https://www.boe.es/buscar/act.php?id=BOE-A-1978-31229#a'+n+'" target="_blank" rel="noopener">Ver en el BOE</a>'
@@ -303,6 +307,7 @@ function scopeSheet(){const s=S.scope,opt=(t,l)=>'<label class="radio"><input ty
  +opt('rango','Rango de artículos')+'<div class="row2"><input id="sd" type="number" min="1" max="169" inputmode="numeric" value="'+s.d+'"><span>a</span><input id="sh" type="number" min="1" max="169" inputmode="numeric" value="'+s.h+'"></div>'
  +opt('lista','Artículos concretos')+'<input id="sl" class="txt" placeholder="Ej.: 17, 18, 55, 104-116" value="'+esc(s.lista)+'">'
  +opt('policial','Materias policiales')+'<p class="muted small">'+CE.policial.join(', ')+'. Seleccionados por materia, no por frecuencia en el examen.</p>'
+ +opt('examen','Salidos en exámenes oficiales ('+NUMS.filter(n=>exN(n)).length+')')+'<p class="muted small">Artículos preguntados en los exámenes de Escala Básica revisados (promociones XXXI a XLIII). Los que más se repiten salen también más a menudo en el resto de modos.</p>'
  +opt('favoritos','Marcados con estrella ('+S.fav.length+')')+'<button class="btn mt" data-a="scopeok">Aplicar</button>')}
 function applyScope(){const r=document.querySelector('input[name=sc]:checked'),t=r?r.value:'todo';
  const nodes=[...document.querySelectorAll('.nodes input:checked')].map(x=>x.value);
