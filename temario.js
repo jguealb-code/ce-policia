@@ -41,7 +41,7 @@ window.CE_TEMARIO=[
 <tr><td>VIII</td><td>Organización territorial del Estado</td><td>137-158</td></tr>
 <tr><td>IX</td><td>Tribunal Constitucional</td><td>159-165</td></tr>
 <tr><td>X</td><td>Reforma constitucional</td><td>166-169</td></tr></table>
-<p>El esquema del Título I, con capítulos y secciones, está en la ficha [[b:t2-t1]]. En la pestaña Mapa también sale: toca un título para desplegarlo y verás dentro sus capítulos y secciones.</p>,
+<p>El esquema del Título I, con capítulos y secciones, está en la ficha [[b:t2-t1]]. En la pestaña Mapa también sale: toca un título para desplegarlo y verás dentro sus capítulos y secciones.</p>`},
 
 {id:"t2-prelim",tema:"2",t:"Título preliminar",r:"Arts. 1 a 9",a:[1,9],h:`
 <table><tr><th>Art.</th><th>Contenido</th></tr>
