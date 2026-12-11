@@ -500,4 +500,76 @@ load();if(!S.newDay)S.newDay={d:'',c:0};if(!S.dt)S.dt={};if(!S.leido)S.leido={};
 let booted=false;const boot=()=>{if(booted)return;booted=true;initData();render()};
 const scT=document.createElement('script');scT.src='temario.js';scT.onload=boot;scT.onerror=boot;document.head.appendChild(scT);
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+/* ---------- Revisión del 11/12/2026: resumen del 53 y modo Simulacro ---------- */
+ART[53].r='Los derechos del capítulo segundo vinculan a todos los poderes públicos y solo una ley que respete su contenido esencial puede regularlos. El art. 14 y la sección 1.ª se protegen ante los tribunales ordinarios con un procedimiento preferente y sumario y con recurso de amparo ante el Tribunal Constitucional. El amparo se aplica también a la objeción de conciencia del art. 30. Los principios rectores informan la legislación y la actuación de los poderes públicos.';
+const SIM_S=30;
+const fmtN=v=>v.toFixed(2).replace('.',',');
+const mmss=ms=>{const s=Math.ceil(ms/1000);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+MODES.push({id:'simulacro',nom:'Simulacro',ic:'50′',col:'#111827',get d(){const s=(S.sims||[])[0];return s?'Última nota: '+fmtN(s.nota):'Como el examen: los fallos restan'}});
+const simOk=it=>{const s=it.src;return s.t==='dmc'?s.opts.indexOf(s.d.a):s.opts.indexOf(s.n)};
+const simQ=s=>s.t==='dmc'?s.d.q:s.show==='num'?ART[s.n].c:'¿Qué regula el artículo '+s.n+'?';
+const simLab=(s,o)=>s.t==='dmc'?o:s.show==='num'?'Artículo '+o:ART[o].c;
+BUILD.simulacro=function(p){
+ const N=S.simN||20,set=new Set(p),ds=DT.filter(x=>dIn(x,set));
+ let nd=Math.min(ds.length,Math.round(N/2));const na=Math.min(p.length,N-nd);nd=Math.min(ds.length,N-na);
+ const items=pickD(ds,nd).map(x=>({t:'sim',src:mkDato(x)})).concat(pickW(p,na).map(n=>({t:'sim',src:mkMC(n)})));
+ if(!items.length)return {title:'Simulacro',empty:'No hay preguntas en este ámbito.'};
+ sess.simN=items.length;sess.simEnd=Date.now()+items.length*SIM_S*1000;sess.timer=setInterval(simTick,500);
+ return shuf(items)};
+function simTick(){if(!sess||sess.m!=='simulacro'||sess.end)return;const left=Math.max(0,sess.simEnd-Date.now());
+ const ct=$('#ctime');if(ct)ct.textContent=mmss(left);const pb=$('#pbar');if(pb)pb.style.width=(left/(sess.simN*SIM_S*10))+'%';
+ if(left<=0){simFinish();toast('Se acabó el tiempo')}}
+function simFinish(){if(!sess||sess.end)return;clearInterval(sess.timer);let A=0,E=0,B=0;
+ sess.items.forEach(it=>{const s=it.src,c=simOk(it);if(it.sel==null){B++;return}const ok=it.sel===c;it.ok=ok;if(ok)A++;else E++;
+  if(s.t==='dmc'){dUpd(s.d.id,ok);bumpDay();if(ok)S.xp+=8}else record(s.n,ok,{chose:s.opts[it.sel],xp:8});
+  if(!ok)fail(s.t==='dmc'?s.d.n:s.n)});
+ const N=sess.items.length,nota=Math.max(0,(A-E/2)*10/N);
+ sess.res={A,E,B,N,nota};S.sims=[{t:Date.now(),N,A,E,B,nota}].concat(S.sims||[]).slice(0,30);save();
+ sess.end=true;sess.i=0;render();window.scrollTo(0,0)}
+function vSim(){if(sess.end)return vSimEnd();
+ const it=cur(),s=it.src,n=sess.items.length,i=sess.i,left=Math.max(0,sess.simEnd-Date.now());
+ const resp=sess.items.filter(x=>x.sel!=null).length,last=i===n-1;
+ const ctx=s.t==='dmc'?(ART[s.d.n]?ART[s.d.n].c:blkName(s.d.b)):'';
+ return '<div class="stop"><button class="x" data-a="simquit" aria-label="Salir">×</button><div class="bar"><i id="pbar" style="width:'+(left/(sess.simN*SIM_S*10))+'%"></i></div><span class="chip hot" id="ctime">'+mmss(left)+'</span></div>'
+ +'<div class="qwrap"><div class="kick">Simulacro · '+(i+1)+' de '+n+' · '+resp+' respondidas</div>'
+ +(ctx?'<div class="pre"><span>'+esc(ctx)+'</span></div>':'')
+ +(s.t!=='dmc'&&s.show==='num'?'<p class="muted small" style="margin:10px 0 0">¿Qué artículo regula esto?</p>':'')
+ +'<div class="q-text">'+esc(simQ(s))+'</div>'
+ +s.opts.map((o,k)=>'<button class="opt'+(it.sel===k?' sel':'')+'" data-a="simsel" data-v="'+k+'"><small>'+'abc'[k]+'</small>'+esc(simLab(s,o))+'</button>').join('')
+ +'<div class="row2"><button class="btn ghost" data-a="simprev" '+(i?'':'disabled')+'>‹ Anterior</button><button class="btn ghost" data-a="simblank">En blanco</button></div>'
+ +'<button class="btn mt" data-a="'+(last?'simfin':'simnext')+'">'+(last?'Terminar y corregir':'Siguiente ›')+'</button>'
+ +(last?'':'<div class="c"><button class="link" data-a="simfin">Terminar ya y corregir</button></div>')+'</div>'}
+function vSimEnd(){const r=sess.res,prev=(S.sims||[]).slice(1,6);
+ const rows=sess.items.map((it,k)=>{if(it.ok)return '';const s=it.src,c=simOk(it);
+  return '<div class="card simr"><div class="kick">Pregunta '+(k+1)+(it.sel==null?' · en blanco':'')+'</div><p class="small"><b>'+esc(s.t!=='dmc'&&s.show==='num'?'¿Qué artículo regula? '+ART[s.n].c:simQ(s))+'</b></p>'
+  +(it.sel!=null?'<div class="cmp"><span class="num lvko">✕</span><span>'+esc(simLab(s,s.opts[it.sel]))+'</span></div>':'')
+  +'<div class="cmp"><span class="num lvok">✓</span><span>'+esc(simLab(s,s.opts[c]))+'</span></div>'
+  +'<div class="path">'+esc(s.t==='dmc'?s.d.ap:'Art. '+s.n)+'</div></div>'}).join('');
+ return '<div class="endw anim"><div class="kick">Simulacro corregido</div><div class="end-big">'+fmtN(r.nota)+'</div><p class="muted">sobre 10 · fórmula oficial: (aciertos − errores/2) × 10 / preguntas</p>'
+ +'<div class="kpis"><div><b>'+r.A+'</b><small>aciertos</small></div><div><b>'+r.E+'</b><small>errores</small></div><div><b>'+r.B+'</b><small>en blanco</small></div><div><b>'+r.N+'</b><small>preguntas</small></div></div>'
+ +(r.E?'<p class="small">Los '+r.E+' errores te han quitado '+fmtN(r.E/2*10/r.N)+' puntos.</p>':'')
+ +(prev.length?'<p class="muted small">Notas anteriores: '+prev.map(x=>fmtN(x.nota)).join(' · ')+'</p>':'')+'</div>'
+ +(rows?'<h3>Repaso de fallos y blancos</h3>'+rows:'')
+ +(sess.failed.length?'<button class="btn sec mt" data-a="refail">Practicar por escrito los artículos fallados</button>':'')
+ +'<button class="btn mt" data-a="quit">Volver al inicio</button>'}
+function simSheet(){const p=pool(),nd=DT.filter(x=>dIn(x,new Set(p))).length;
+ openSheet('<h2>Simulacro</h2><p>Mismas reglas que el examen: tres opciones, 30 segundos por pregunta y cada fallo resta medio acierto. Las preguntas en blanco no suman ni restan. No verás la corrección hasta el final.</p><p class="muted small">Ámbito: '+esc(scopeLabel())+' ('+p.length+' artículos y '+nd+' datos).</p>'
+ +[[20,'20 preguntas · 10 min'],[40,'40 preguntas · 20 min'],[100,'100 preguntas · 50 min']].map(([v,l])=>'<button class="btn '+(v===20?'':'sec ')+'mt" data-a="simgo" data-v="'+v+'">'+l+'</button>').join(''))}
+const vSess0=vSess;
+vSess=function(){return sess&&sess.m==='simulacro'?vSim():vSess0()};
+const start0=ACT.start;
+ACT.start=v=>v==='simulacro'?simSheet():start0(v);
+ACT.simgo=v=>{S.simN=+v;save();closeSheet();startMode('simulacro')};
+ACT.simsel=v=>{const it=cur();if(!it||it.t!=='sim')return;v=+v;it.sel=it.sel===v?null:v;render()};
+ACT.simnext=()=>{if(sess&&sess.i<sess.items.length-1){sess.i++;render();window.scrollTo(0,0)}};
+ACT.simprev=()=>{if(sess&&sess.i>0){sess.i--;render();window.scrollTo(0,0)}};
+ACT.simblank=()=>{const it=cur();if(!it)return;it.sel=null;if(sess.i<sess.items.length-1)ACT.simnext();else render()};
+ACT.simfin=()=>{const bl=sess.items.filter(x=>x.sel==null).length;if(!confirm(bl?'Te quedan '+bl+' en blanco. ¿Terminar y corregir?':'¿Terminar y corregir?'))return;simFinish()};
+ACT.simquit=()=>{if(confirm('Si sales ahora, el simulacro no se corrige. ¿Salir?'))quit()};
+document.addEventListener('keydown',e=>{if(!sess||sess.m!=='simulacro'||sess.end||$('#sheet').classList.contains('on'))return;
+ const k={'1':0,'2':1,'3':2,a:0,b:1,c:2}[String(e.key).toLowerCase()];
+ if(k!=null){e.preventDefault();ACT.simsel(k)}
+ else if(e.key==='Enter'||e.key==='ArrowRight'){e.preventDefault();if(sess.i<sess.items.length-1)ACT.simnext();else ACT.simfin()}
+ else if(e.key==='ArrowLeft'){e.preventDefault();ACT.simprev()}},true);
+(function(){const st=document.createElement('style');st.textContent='.opt.sel{border-color:var(--pri);background:var(--pri2)}.opt.sel small{border-color:var(--pri);color:var(--pri)}.simr{text-align:left}.simr p{margin:6px 0}';document.head.appendChild(st)})();
 })();
