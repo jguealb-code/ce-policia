@@ -555,3 +555,74 @@ window.CE_DATOS.push(
 {id:"rf5",n:168,ap:"168.3",q:"Referéndum en la reforma agravada",a:"Siempre obligatorio",d:["Solo si lo pide una décima parte de una Cámara","Solo si lo pide el Gobierno"]},
 {id:"rf6",n:167,ap:"167.1",q:"Composición de la comisión que busca acuerdo en la reforma ordinaria",a:"Paritaria de diputados y senadores",d:["Solo diputados","Dos tercios de diputados y un tercio de senadores"]}
 );
+
+/* ---------- Revisión del 11/12/2026 ---------- */
+(function(){
+var D=window.CE_DATOS=window.CE_DATOS||[],T=window.CE_TEMARIO=window.CE_TEMARIO||[];
+function dato(id){for(var i=0;i<D.length;i++)if(D[i].id===id)return D[i];return null}
+function ficha(id){for(var i=0;i<T.length;i++)if(T[i].id===id)return T[i];return null}
+function cambia(id,viejo,nuevo){var f=ficha(id);if(f&&f.h)f.h=f.h.split(viejo).join(nuevo)}
+
+/* Marcas de examen: solo donde está comprobado */
+["se6","se7","vb1","dp1","dp2","ju4","tc2","cm4","te1","te2","su4"].forEach(function(id){var x=dato(id);if(x)delete x.ex});
+["in14","in15","tc12"].forEach(function(id){var x=dato(id);if(x)x.ex=1});
+
+/* Art. 53.2: la objeción de conciencia tiene amparo, pero no procedimiento preferente y sumario */
+var x=dato("53a");
+if(x){x.q="Derechos protegidos ante los tribunales ordinarios con procedimiento preferente y sumario";x.a="El art. 14 y la Sección 1.ª del Capítulo 2.º";x.d=["El art. 14, la Sección 1.ª y la objeción de conciencia","Todo el Capítulo 2.º del Título I"]}
+x=dato("ga4");
+if(x){x.q="Derechos del Capítulo II sin procedimiento preferente y sumario ni amparo";x.a="Los de la Sección 2.ª, salvo la objeción de conciencia, que sí tiene amparo"}
+cambia("t2-garant","Jurisdicción ordinaria con preferencia y sumariedad. Recurso de inconstitucionalidad y amparo (también la objeción de conciencia, 30.2)","Jurisdicción ordinaria con preferencia y sumariedad. Recurso de inconstitucionalidad y amparo. El amparo alcanza también a la objeción de conciencia (30.2), que no tiene procedimiento preferente y sumario");
+cambia("t2-s2","No tienen procedimiento preferente y sumario ni amparo, salvo la objeción de conciencia del 30.2.","No tienen procedimiento preferente y sumario ni amparo. La excepción es la objeción de conciencia del 30.2, que tiene recurso de amparo.");
+
+/* CGPJ: reelección del Presidente comprobada en la LOPJ */
+cambia("t3-judicial","Es también Presidente del Tribunal Supremo. Tu libro indica que es reelegible una vez","Es también Presidente del Tribunal Supremo. Su mandato coincide con el del Consejo y puede ser reelegido una sola vez");
+
+/* Ficha nueva: preámbulo y disposiciones */
+var nueva={id:"t2-disp",tema:"2",t:"Preámbulo y disposiciones",r:"Fuera del articulado",h:`
+<p>De esta parte lo que más cae es el recuento: en el examen de octubre de 2025 preguntaron cuántas disposiciones tiene la Constitución. El contenido de cada disposición sale muy poco. Aquí tienes lo justo.</p>
+<h4>Preámbulo</h4>
+<p>Empieza así: «La Nación española, deseando establecer la justicia, la libertad y la seguridad y promover el bien de cuantos la integran, en uso de su soberanía, proclama su voluntad de:». Siguen seis propósitos:</p>
+<ol><li>Garantizar la convivencia democrática dentro de la Constitución y de las leyes conforme a un orden económico y social justo.</li>
+<li>Consolidar un Estado de Derecho que asegure el imperio de la ley como expresión de la voluntad popular.</li>
+<li>Proteger a todos los españoles y pueblos de España en el ejercicio de los derechos humanos, sus culturas y tradiciones, lenguas e instituciones.</li>
+<li>Promover el progreso de la cultura y de la economía para asegurar a todos una digna calidad de vida.</li>
+<li>Establecer una sociedad democrática avanzada.</li>
+<li>Colaborar en el fortalecimiento de unas relaciones pacíficas y de eficaz cooperación entre todos los pueblos de la Tierra.</li></ol>
+<p>Termina: «En consecuencia, las Cortes aprueban y el pueblo español ratifica la siguiente Constitución».</p>
+<div class="rg">Trampa: el preámbulo habla de justicia, libertad y seguridad. Los valores superiores del [[1]] son libertad, justicia, igualdad y pluralismo político.</div>
+<h4>Disposiciones</h4>
+<table><tr><th>Disposición</th><th>Contenido</th></tr>
+<tr><td>Adicional 1.ª</td><td>Ampara y respeta los derechos históricos de los territorios forales</td></tr>
+<tr><td>Adicional 2.ª</td><td>La mayoría de edad del [[12]] no perjudica a los derechos forales en el Derecho privado</td></tr>
+<tr><td>Adicional 3.ª</td><td>Modificar el régimen económico y fiscal de Canarias requiere informe previo de la comunidad</td></tr>
+<tr><td>Adicional 4.ª</td><td>Donde haya más de una Audiencia Territorial, los Estatutos pueden mantener las existentes</td></tr>
+<tr><td>Transitoria 2.ª</td><td>Los territorios que plebiscitaron Estatuto en el pasado y tenían régimen preautonómico (Cataluña, País Vasco y Galicia) pueden ir directamente por la vía del [[151]]</td></tr>
+<tr><td>Transitoria 4.ª</td><td>Posible incorporación de Navarra al régimen autonómico vasco: iniciativa del Órgano Foral y referéndum</td></tr>
+<tr><td>Transitoria 5.ª</td><td>Ceuta y Melilla pueden ser Comunidades Autónomas si lo acuerdan sus Ayuntamientos por mayoría absoluta y lo autorizan las Cortes por ley orgánica ([[144]])</td></tr>
+<tr><td>Derogatoria</td><td>Deroga la Ley 1/1977, para la Reforma Política, y las Leyes Fundamentales del franquismo, entre otras normas</td></tr>
+<tr><td>Final</td><td>Entra en vigor el mismo día de su publicación en el BOE y se publica también en las demás lenguas de España</td></tr></table>`};
+var ix=-1;for(var i=0;i<T.length;i++)if(T[i].id==="t2-intro")ix=i;
+if(!ficha("t2-disp"))T.splice(ix+1,0,nueva);
+
+/* Datos nuevos */
+D.push(
+{id:"pa1",n:0,b:"t2-disp",ap:"Preámbulo",q:"Quién proclama su voluntad en el preámbulo",a:"La Nación española",d:["El pueblo español","Las Cortes Generales"]},
+{id:"pa2",n:0,b:"t2-disp",ap:"Preámbulo",q:"Qué desea establecer la Nación española según el preámbulo",a:"La justicia, la libertad y la seguridad",d:["La libertad, la justicia, la igualdad y el pluralismo político","La paz, la libertad y la igualdad"]},
+{id:"di1",n:0,b:"t2-disp",ap:"DA 1.ª",q:"Qué ampara y respeta la disposición adicional primera",a:"Los derechos históricos de los territorios forales",d:["Las lenguas cooficiales de las comunidades","El régimen económico y fiscal de Canarias"]},
+{id:"di2",n:0,b:"t2-disp",ap:"DT 5.ª",q:"Cómo pueden Ceuta y Melilla constituirse en Comunidades Autónomas",a:"Acuerdo de sus Ayuntamientos por mayoría absoluta y autorización de las Cortes por ley orgánica",d:["Referéndum de sus vecinos y aprobación del Senado","Acuerdo de sus Ayuntamientos por mayoría simple y ley ordinaria"]},
+{id:"di3",n:0,b:"t2-disp",ap:"DT 4.ª",q:"De qué trata la disposición transitoria cuarta",a:"De la posible incorporación de Navarra al régimen autonómico vasco",d:["Del régimen de Ceuta y Melilla","De los territorios que plebiscitaron Estatutos en el pasado"]},
+{id:"di4",n:0,b:"t2-disp",ap:"Derogatoria",q:"Qué ley deroga expresamente la disposición derogatoria",a:"La Ley 1/1977, para la Reforma Política",d:["La Ley de Amnistía de 1977","El Código Penal de 1973"]},
+{id:"di5",n:0,b:"t2-disp",ap:"Final",q:"Cuándo entró en vigor la Constitución según la disposición final",a:"El mismo día de su publicación en el BOE",d:["A los veinte días de su publicación en el BOE","El día del referéndum"]},
+{id:"53b",n:53,ap:"53.2",q:"A qué derecho de fuera de la Sección 1.ª se aplica también el recurso de amparo",a:"A la objeción de conciencia del art. 30",d:["Al derecho al trabajo del art. 35","A la libertad de empresa del art. 38"]},
+{id:"ju13",n:122,ap:"LOPJ",q:"Cuántas veces puede ser reelegido el Presidente del Tribunal Supremo y del CGPJ",a:"Una sola vez",d:["Ninguna","Sin límite"]},
+{id:"nx1",n:123,ap:"LOPJ",ex:1,q:"Número de Salas del Tribunal Supremo",a:"5",d:["4","3"]},
+{id:"nx2",n:101,ap:"Ley 50/1997, 21",ex:1,q:"Qué no puede hacer el Presidente del Gobierno en funciones",a:"Plantear la cuestión de confianza (tampoco proponer la disolución ni un referéndum consultivo)",d:["Dirigir la política de defensa","Interponer el recurso de inconstitucionalidad"]},
+{id:"nx3",n:126,ap:"LOFCS 31",ex:1,q:"De quién dependen orgánicamente los funcionarios de las Unidades de Policía Judicial",a:"Del Ministerio del Interior (funcionalmente, de jueces, tribunales y Ministerio Fiscal)",d:["De los Jueces, Tribunales o Ministerio Fiscal del asunto","Del Ministerio de Justicia"]},
+{id:"nx4",n:149,ap:"LOFCS 1",ex:1,q:"A quién corresponde el mantenimiento de la seguridad pública",a:"Al Gobierno de la Nación",d:["Al Congreso de los Diputados","Al Senado"]},
+{id:"nx5",n:160,ap:"160",ex:1,q:"Quién nombra al Presidente del Tribunal Constitucional",a:"El Rey, a propuesta del Pleno del Tribunal",d:["El Pleno del Tribunal, por mayoría","El Consejo General del Poder Judicial"]},
+{id:"nx6",n:140,ap:"140",ex:1,q:"Qué corresponde a los Ayuntamientos según la Constitución",a:"El gobierno y la administración de los municipios",d:["La representación ordinaria del Estado en el municipio","La aprobación de normas con rango de ley"]},
+{id:"nx7",n:54,ap:"Protocolo ONU",ex:1,q:"Quién tiene el mandato de visitar los lugares de privación de libertad de cada Estado Parte y hacer recomendaciones, según el Protocolo contra la Tortura",a:"El Subcomité para la Prevención de la Tortura",d:["El Defensor del Pueblo","Amnistía Internacional"]},
+{id:"nx8",n:54,ap:"LODP",ex:1,q:"Periodicidad del informe del Defensor del Pueblo como Mecanismo Nacional de Prevención de la Tortura",a:"Anual",d:["Semestral","Bianual"]}
+);
+})();
