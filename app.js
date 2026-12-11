@@ -24,13 +24,23 @@ const DAY=864e5,MIN=6e4,IVL=[0,1,3,7,16,35,80],LEN=15;
 const fdate=t=>{const d=new Date(t);if(dkey(d)===today())return 'hoy a las '+d.toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'});return d.toLocaleDateString('es-ES',{day:'numeric',month:'short'})};
 const mask=(r,n)=>r.replace(new RegExp('\\b'+n+'\\b','g'),'···');
 const exN=n=>((CE.examen||{})[n]||[]).length;
-const DT=(window.CE_DATOS||[]).filter(x=>ART[x.n]);
-const DTI={};DT.forEach(x=>{DTI[x.id]=x});
+
+/* ---------- temario y datos ---------- */
+let DT=[],DTI={},TEM=[],TB={};
+const blkName=b=>TB[b]?TB[b].t:'';
+function blkArts(B){if(!B)return [];if(B.a)return NUMS.filter(n=>n>=B.a[0]&&n<=B.a[1]);return (B.l||[]).filter(n=>ART[n])}
+function blkOf(n){if(!n)return '';const B=TEM.find(x=>x.a&&n>=x.a[0]&&n<=x.a[1])||TEM.find(x=>x.l&&x.l.includes(n));return B?B.id:''}
+function initData(){TEM=(window.CE_TEMARIO||[]).filter(x=>x&&x.id);TB={};TEM.forEach(x=>{TB[x.id]=x});
+ DT=(window.CE_DATOS||[]).filter(x=>x&&(x.n===0||ART[x.n]));DTI={};DT.forEach(x=>{if(!x.b)x.b=blkOf(x.n);DTI[x.id]=x})}
+function fichaHtml(h){return String(h||'')
+ .replace(/\[\[b:([\w-]+)\]\]/g,(m,b)=>'<button class="chip" data-a="blk" data-v="'+b+'">'+esc(blkName(b)||'ficha')+'</button>')
+ .replace(/\[\[(\d+)\]\]/g,(m,n)=>'<button class="chip" data-a="art" data-v="'+n+'">art. '+n+'</button>')
+ .replace(/<table>/g,'<div class="tw"><table>').replace(/<\/table>/g,'</table></div>')}
 
 /* ---------- estado ---------- */
 const KEY='ce-policia-v1';
 let S,persist=true;
-const blank=()=>({v:1,a:{},dt:{},mn:{},fav:[],xp:0,days:{},best:{},goal:40,newPer:8,cronoDur:60,cardDir:'mix',ubicar:true,theme:'auto',scope:{t:'todo',nodes:[],d:1,h:169,lista:''},newDay:{d:'',c:0}});
+const blank=()=>({v:1,a:{},dt:{},mn:{},fav:[],xp:0,days:{},best:{},goal:40,newPer:8,cronoDur:60,cardDir:'mix',ubicar:true,theme:'auto',scope:{t:'todo',nodes:[],d:1,h:169,lista:''},newDay:{d:'',c:0},leido:{},lastBlk:''});
 function load(){try{const r=localStorage.getItem(KEY);S=r?Object.assign(blank(),JSON.parse(r)):blank();localStorage.setItem(KEY+'-t','1')}catch(e){persist=false;S=blank()}}
 function save(){if(!persist)return;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){persist=false;toast('No se ha podido guardar. Exporta tu progreso.')}}
 function A(n){let a=S.a[n];if(!a)a=S.a[n]={ok:0,ko:0,st:0,bx:0,due:0,cf:{}};if(!a.cf)a.cf={};return a}
@@ -51,6 +61,8 @@ function dWeight(x){const d=(S.dt||{})[x.id],m=(1+.2*exN(x.n))*(x.ex?1.3:1);if(!
 function pickD(list,k){const arr=list.slice(),ws=arr.map(dWeight),out=[];
  while(out.length<k&&arr.length){let t=0;ws.forEach(x=>t+=x);let r=Math.random()*t,i=0;for(;i<arr.length-1;i++){r-=ws[i];if(r<=0)break}out.push(arr[i]);arr.splice(i,1);ws.splice(i,1)}return out}
 const dDue=(x,now)=>{const d=(S.dt||{})[x.id];return !!(d&&d.due&&d.due<=now)};
+function genOk(b){const t=S.scope.t;return t==='todo'||(!!TB[b]&&t==='tema'+TB[b].tema)}
+function dIn(x,set){return x.n?set.has(x.n):!(sess&&sess.custom)&&genOk(x.b)}
 
 /* ---------- ámbito ---------- */
 function parseList(s){const out=new Set();String(s||'').split(/[\s,;]+/).forEach(tok=>{const m=tok.match(/^(\d+)(?:-(\d+))?$/);if(m){let a=+m[1],b=m[2]?+m[2]:a;if(a>b)[a,b]=[b,a];for(let i=Math.max(1,a);i<=Math.min(169,b);i++)out.add(i)}});return [...out].sort((x,y)=>x-y)}
@@ -58,13 +70,15 @@ function rawPool(){const s=S.scope;let r=[];
  if(s.t==='rango')r=NUMS.filter(n=>n>=s.d&&n<=s.h);
  else if(s.t==='lista')r=parseList(s.lista);
  else if(s.t==='estructura'){const st=new Set();(s.nodes||[]).forEach(id=>{const x=NODE[id];if(x)for(let i=x.d;i<=x.h;i++)st.add(i)});r=[...st].sort((a,b)=>a-b)}
+ else if(s.t==='tema2')r=NUMS.filter(n=>n<=55);
+ else if(s.t==='tema3')r=NUMS.filter(n=>n>=56);
  else if(s.t==='policial')r=CE.policial.slice();
  else if(s.t==='examen')r=NUMS.filter(n=>exN(n));
  else if(s.t==='favoritos')r=S.fav.slice().sort((a,b)=>a-b);
  else r=NUMS.slice();
  return r}
 const pool=()=>{const r=rawPool();return r.length?r:NUMS.slice()};
-function scopeLabel(){const s=S.scope;switch(s.t){case 'rango':return 'Artículos '+s.d+' a '+s.h;case 'lista':return 'Lista: '+(s.lista||'vacía');case 'estructura':return s.nodes.length?s.nodes.map(id=>NODE[id]?NODE[id].s:'').join(', '):'Selección vacía';case 'policial':return 'Materias policiales';case 'examen':return 'Salidos en examen';case 'favoritos':return 'Marcados ('+S.fav.length+')';default:return 'Toda la Constitución'}}
+function scopeLabel(){const s=S.scope;switch(s.t){case 'rango':return 'Artículos '+s.d+' a '+s.h;case 'lista':return 'Lista: '+(s.lista||'vacía');case 'estructura':return s.nodes.length?s.nodes.map(id=>NODE[id]?NODE[id].s:'').join(', '):'Selección vacía';case 'tema2':return 'Tema 2 (arts. 1 a 55)';case 'tema3':return 'Tema 3 (arts. 56 a 169)';case 'policial':return 'Materias policiales';case 'examen':return 'Salidos en examen';case 'favoritos':return 'Marcados ('+S.fav.length+')';default:return 'Toda la Constitución'}}
 
 /* ---------- selección y distractores ---------- */
 function weight(n){const a=S.a[n],x=1+.2*exN(n);if(!a||!(a.ok+a.ko))return 2.5*x;const e=a.ko/(a.ok+a.ko);let w=1+e*4+(6-a.bx)*.35;if(a.due&&a.due<=Date.now())w+=1.5;return w*x}
@@ -96,7 +110,7 @@ const BUILD={
   const due=p.filter(n=>S.a[n]&&S.a[n].due&&S.a[n].due<=now).sort((a,b)=>S.a[a].due-S.a[b].due).slice(0,40);
   const room=Math.max(0,S.newPer-S.newDay.c);
   const fresh=p.filter(n=>!S.a[n]||!S.a[n].due).sort((a,b)=>exN(b)-exN(a)).slice(0,room);
-  const set=new Set(p),dd=DT.filter(x=>set.has(x.n)&&dDue(x,now)).slice(0,20).map(mkDato);
+  const set=new Set(p),dd=DT.filter(x=>dIn(x,set)&&dDue(x,now)).slice(0,20).map(mkDato);
   if(!due.length&&!fresh.length&&!dd.length){const next=p.filter(n=>S.a[n]&&S.a[n].due).map(n=>S.a[n].due);
    return {title:'Repaso al día',empty:room===0&&p.some(n=>!S.a[n]||!S.a[n].due)?'Has visto hoy todos los artículos nuevos que tienes configurados. Puedes subir el límite en Ajustes.':'No tienes artículos pendientes en este ámbito.'+(next.length?' El siguiente vence '+fdate(Math.min(...next))+'.':'')+' Mientras tanto puedes practicar en cualquier otro modo.'}}
   const items=[];
@@ -107,8 +121,8 @@ const BUILD={
  tarjetas:p=>seq(p,20).map(n=>({t:'card',n,dir:S.cardDir==='mix'?(Math.random()<.5?'num':'con'):S.cardDir})),
  test:p=>seq(p,LEN).map(n=>mkMC(n)),
  datos(p){if(!DT.length)return {title:'Faltan los datos',empty:'No se ha cargado el archivo plazos.js. Súbelo a la misma carpeta que index.html.'};
-  const set=new Set(p);let l=DT.filter(x=>set.has(x.n));if(l.length<5)l=DT;
-  return pickD(l,Math.min(LEN,l.length)).map(x=>Math.random()<.75?mkDato(x):mkDatoArt(x))},
+  const set=new Set(p);let l=DT.filter(x=>dIn(x,set));if(l.length<5)l=DT;
+  return pickD(l,Math.min(LEN,l.length)).map(x=>x.n&&Math.random()>=.75?mkDatoArt(x):mkDato(x))},
  escrito:p=>seq(p,LEN).map(n=>mkEsc(n,S.ubicar)),
  emparejar(p){const pk=pickW(p,Math.min(15,p.length)),items=[];for(let i=0,r=1;i<pk.length;i+=5,r++){const ns=pk.slice(i,i+5);if(ns.length<2)break;items.push({t:'match',L:shuf(ns),R:shuf(ns),done:[],sl:null,sr:null,round:r})}
   return items.length?items:{empty:'Necesitas al menos dos artículos en el ámbito de estudio.'}},
@@ -127,7 +141,12 @@ const BUILD={
    const three=shuf(inside).slice(0,3);const out=[];for(let i=Math.max(1,nd.d-12);i<=Math.min(169,nd.h+12);i++)if(i<nd.d||i>nd.h)out.push(i);
    const intr=rnd(out.length?out:NUMS.filter(i=>i<nd.d||i>nd.h));
    items.push({t:'mc',n:intr,show:'con',opts:shuf([...three,intr]),kick:'El intruso',node:nd.id,q:'¿Cuál no pertenece a este bloque?',srs:false,noCf:true,reveal:true})}return items},
- ubicar:p=>seq(p,LEN).map(n=>({t:'tit',n,srs:false,noCf:true}))
+ ubicar:p=>seq(p,LEN).map(n=>({t:'tit',n,srs:false,noCf:true})),
+ bloque(){const B=TB[sess.blk];if(!B)return {empty:'No se encuentra el bloque.'};
+  const ds=DT.filter(x=>x.b===B.id),ar=blkArts(B);
+  const items=pickD(ds,Math.min(12,ds.length)).map(mkDato);
+  if(ar.length)seq(ar,Math.min(8,ar.length*2)).forEach((n,i)=>items.push(i%2?mkEsc(n,false):mkMC(n)));
+  return items.length?shuf(items):{title:B.t,empty:'Este bloque todavía no tiene ejercicios.'}}
 };
 const MODES=[
  {id:'tarjetas',nom:'Tarjetas',d:'Número y contenido, te autoevalúas',ic:'⇄',col:'#7c3aed'},
@@ -147,16 +166,17 @@ const MODES=[
 let view='inicio',sess=null,mapQ='';
 const mapOpen=new Set();
 const cur=()=>sess&&sess.items[sess.i];
-function startMode(m,o){o=o||{};const p=o.pool&&o.pool.length?o.pool:pool();
- sess={m,items:[],i:0,ok:0,ko:0,xp:0,combo:0,best:0,failed:[],fb:null,pool:p,anim:-1};
+function startMode(m,o){o=o||{};const cu=!!(o.pool&&o.pool.length),p=cu?o.pool:pool();
+ if(sess)clearInterval(sess.timer);
+ sess={m,items:[],i:0,ok:0,ko:0,xp:0,combo:0,best:0,failed:[],fb:null,pool:p,anim:-1,custom:cu||!!o.blk,blk:o.blk||''};
  const r=BUILD[m](p);
  if(r&&r.empty){sess=null;openSheet('<h2>'+esc(r.title||'Nada por aquí')+'</h2><p>'+esc(r.empty)+'</p><button class="btn" data-a="close">Entendido</button>');return}
  sess.items=r;if(!sess.items.length){sess=null;return}
  if(m==='crono'){sess.crono.end=Date.now()+sess.crono.dur*1000;sess.timer=setInterval(tick,200)}
  render();window.scrollTo(0,0)}
 function tick(){if(!sess||sess.m!=='crono'||sess.end)return;const left=Math.max(0,sess.crono.end-Date.now());const pb=$('#pbar');if(pb)pb.style.width=(left/(sess.crono.dur*10))+'%';const ct=$('#ctime');if(ct)ct.textContent=Math.ceil(left/1000)+' s';if(left<=0)finish()}
-function fail(n){if(!sess.failed.includes(n))sess.failed.push(n)}
-const RQ=['srs','test','datos','escrito','errores','tarjetas','confusiones'];
+function fail(n){if(n&&!sess.failed.includes(n))sess.failed.push(n)}
+const RQ=['srs','test','datos','escrito','errores','tarjetas','confusiones','bloque'];
 function requeue(it){if(!RQ.includes(sess.m)||(it.rq||0)>=2)return;
  const c=it.t==='dmc'?mkDato(it.d):it.dId&&DTI[it.dId]?mkDatoArt(DTI[it.dId]):it.t==='card'?{t:'card',n:it.n,dir:it.dir}:mkMC(it.n,'num');
  c.rq=(it.rq||0)+1;if(it.pair)c.pair=it.pair;sess.items.splice(Math.min(sess.items.length,sess.i+4),0,c)}
@@ -204,7 +224,7 @@ function vMC(it){const ans=it.ans,cls=o=>ans==null?'':o===it.n?'ok':o===ans?'ko'
  else h+=it.opts.map((o,i)=>'<button class="opt '+cls(o)+'" data-a="mc" data-v="'+o+'" '+dis+'><small>'+(i+1)+'</small>'+esc(ART[o].c)+(ans!=null&&it.reveal?' <em>· art. '+o+'</em>':'')+'</button>').join('');
  return h}
 function vDMC(it){const x=it.d,ans=it.ans,cls=i=>ans==null?'':it.opts[i]===x.a?'ok':i===ans?'ko':'dim',dis=ans!=null?'disabled':'';
- return '<div class="kick">Datos y plazos</div><div class="pre"><span class="num lvn">'+esc(x.ap)+'</span><span>'+esc(ART[x.n].c)+'</span></div><div class="q-text">'+esc(x.q)+'</div>'
+ return '<div class="kick">Datos y plazos</div><div class="pre"><span class="num lvn">'+esc(x.ap)+'</span><span>'+esc(ART[x.n]?ART[x.n].c:blkName(x.b))+'</span></div><div class="q-text">'+esc(x.q)+'</div>'
  +it.opts.map((o,i)=>'<button class="opt '+cls(i)+'" data-a="dmc" data-v="'+i+'" '+dis+'><small>'+(i+1)+'</small>'+esc(o)+'</button>').join('')}
 function vEsc(it){const a=ART[it.n],T=tit(it.n);
  let h='<div class="kick">Escribe el número del artículo</div><div class="q-text">'+esc(a.c)+'</div>';
@@ -230,11 +250,12 @@ function vTit(it){const T=tit(it.n),ans=it.ans;
  return '<div class="kick">¿En qué título está?</div><div class="q-text">'+esc(ART[it.n].c)+'</div><div class="tits">'+TITS.map(x=>'<button class="opt sm '+(ans==null?'':x.id===T.id?'ok':x.id===ans?'ko':'dim')+'" data-a="tit" data-v="'+x.id+'" '+(ans!=null?'disabled':'')+'>'+esc(x.c)+'</button>').join('')+'</div>'}
 function vFb(){const f=sess.fb,it=cur();
  const head='<div class="fb '+f.st+'"><div class="in"><div class="fbt">'+f.ttl+(f.st==='ok'&&sess.combo>=3?'<small>'+sess.combo+' seguidas</small>':'')+'</div>';
- const foot='<div class="row2"><button class="btn ghost" data-a="art" data-v="'+f.n+'">Ver artículo</button><button class="btn '+f.st+'" data-a="next">Continuar</button></div></div></div>';
+ const fbtn=f.n?'<button class="btn ghost" data-a="art" data-v="'+f.n+'">Ver artículo</button>':(f.d&&TB[f.d.b]?'<button class="btn ghost" data-a="blk" data-v="'+f.d.b+'">Ver ficha</button>':'');
+ const foot='<div class="row2">'+fbtn+'<button class="btn '+f.st+'" data-a="next">Continuar</button></div></div></div>';
  if(f.d){const x=f.d;
   return head+'<div class="cmp"><span class="num lvok">'+esc(x.ap)+'</span><span>'+esc(x.a)+'</span></div>'
   +(f.st!=='ok'?'<div class="cmp"><span class="num lvko">✕</span><span>'+esc(f.chose)+'</span></div>':'')
-  +'<div class="path">'+esc(x.q)+' · '+esc(locShort(x.n))+'</div>'+foot}
+  +'<div class="path">'+esc(x.q)+' · '+esc(x.n?locShort(x.n):blkName(x.b))+'</div>'+foot}
  const rows=[[f.n,'lvok']];
  if(it.pair){const o=it.pair[0]===f.n?it.pair[1]:it.pair[0];rows.push([o,f.st==='ok'?'lvn':'lvko'])}
  else if(f.st!=='ok'&&f.chose&&ART[f.chose]&&f.chose!==f.n)rows.push([f.chose,'lvko']);
@@ -243,10 +264,11 @@ function vFb(){const f=sess.fb,it=cur();
  +(it.dId&&DTI[it.dId]?'<div class="path">'+esc(DTI[it.dId].q)+': '+esc(DTI[it.dId].a)+' (art. '+esc(DTI[it.dId].ap)+')</div>':'')
  +'<div class="path">'+esc(locShort(f.n))+'</div>'+(mn?'<div class="mn">'+esc(mn)+'</div>':'')+foot}
 function vEnd(){const t=sess.ok+sess.ko,p=t?Math.round(sess.ok/t*100):0,cr=sess.m==='crono';
- return '<div class="endw anim"><div class="kick">Sesión terminada</div><div class="end-big">'+(cr?sess.ok:p+'%')+'</div>'
+ return '<div class="endw anim"><div class="kick">Sesión terminada'+(sess.blk?' · '+esc(blkName(sess.blk)):'')+'</div><div class="end-big">'+(cr?sess.ok:p+'%')+'</div>'
  +'<div class="kpis"><div><b>'+sess.ok+'</b><small>aciertos</small></div><div><b>'+sess.ko+'</b><small>errores</small></div><div><b>+'+sess.xp+'</b><small>XP</small></div><div><b>'+sess.best+'</b><small>mejor racha</small></div></div>'
  +(cr?'<p class="muted">'+sess.ok+' aciertos en '+sess.crono.dur+' s. '+(sess.ok>sess.prevBest?'Nuevo récord.':'Tu récord: '+sess.prevBest+'.')+'</p>':'')
  +(sess.failed.length?'<h3>Para repasar</h3><div class="chips">'+sess.failed.map(n=>'<button class="chip" data-a="art" data-v="'+n+'">'+n+'</button>').join('')+'</div><button class="btn sec" data-a="refail">Practicar estos '+sess.failed.length+' por escrito</button>':'')
+ +(sess.blk?'<button class="btn sec" data-a="endblk" data-v="'+sess.blk+'">Volver a la ficha</button>':'')
  +'<button class="btn" data-a="quit">Volver al inicio</button></div>'}
 function vSess(){if(sess.end)return vEnd();const it=cur(),cr=sess.m==='crono';
  const left=cr?Math.max(0,sess.crono.end-Date.now()):0;const pr=cr?left/(sess.crono.dur*10):Math.round(sess.i/sess.items.length*100);
@@ -258,19 +280,30 @@ function vSess(){if(sess.end)return vEnd();const it=cur(),cr=sess.m==='crono';
 /* ---------- vistas principales ---------- */
 function miniBar(d,h){let s=0,c=0;for(let i=d;i<=h;i++){c++;const a=S.a[i];if(a)s+=a.bx}const p=Math.round(s/(6*c)*100);return '<span class="mbw"><span class="mb"><i style="width:'+p+'%"></i></span><span class="mbp">'+p+'%</span></span>'}
 const lvc=n=>seen(n)?'lv'+S.a[n].bx:'lvn';
+function blkPct(B){const ar=blkArts(B),ds=DT.filter(x=>x.b===B.id);let s=0,c=0;ar.forEach(n=>{c++;const a=S.a[n];if(a)s+=a.bx});ds.forEach(x=>{c++;const d=(S.dt||{})[x.id];if(d)s+=d.bx});return c?Math.round(s/(6*c)*100):0}
+function nextBlk(){return TEM.find(x=>!S.leido[x.id])||TB[S.lastBlk]||TEM[0]}
 function vInicio(){const p=pool(),now=Date.now(),set=new Set(p);let due=0,nuevos=0,dom=0;
  p.forEach(n=>{const a=S.a[n];if(!a||!a.due)nuevos++;else{if(a.due<=now)due++;if(a.bx>=4)dom++}});
- DT.forEach(x=>{if(set.has(x.n)&&dDue(x,now))due++});
+ DT.forEach(x=>{if(dIn(x,set)&&dDue(x,now))due++});
  const hoy=S.days[today()]||0,pct=Math.min(100,Math.round(hoy/S.goal*100));
  const room=S.newDay.d===today()?Math.max(0,S.newPer-S.newDay.c):S.newPer,nv=Math.min(nuevos,room);
+ const nb=TEM.length?nextBlk():null;
  return '<header class="top"><div class="brand">CE <span>Policía</span></div><span class="chip">Nivel '+lvl()+' · '+S.xp+' XP</span></header>'
  +'<section class="card"><div class="hero-row"><div><div class="kick">Meta de hoy</div><div class="h1">'+hoy+' <small>/ '+S.goal+' respuestas</small></div></div><div class="streak"><b>'+racha()+'</b><small>días seguidos</small></div></div>'
  +'<div class="bar big"><i style="width:'+pct+'%"></i></div>'
  +'<div class="kpis"><div><b>'+due+'</b><small>para repasar</small></div><div><b>'+nv+'</b><small>nuevos hoy</small></div><div><b>'+dom+'<span>/'+p.length+'</span></b><small>dominados</small></div></div>'
  +'<button class="btn" data-a="start" data-v="srs">'+(due+nv?'Empezar repaso del día':'Repaso al día')+'</button></section>'
+ +(nb?'<button class="tcont" data-a="blk" data-v="'+nb.id+'"><span><small>Temario · Tema '+nb.tema+'</small><b>'+(S.leido[nb.id]?'Repasa: ':'Sigue con: ')+esc(nb.t)+'</b></span><i>›</i></button>':'')
  +'<div class="scopebar"><div><small>Ámbito</small><b>'+esc(scopeLabel())+'</b> <span class="muted">· '+p.length+' art.</span></div><button class="link" data-a="scope">Cambiar</button></div>'
  +'<div class="grid">'+MODES.map(m=>'<button class="mode" data-a="start" data-v="'+m.id+'"><span class="badge" style="--c:'+m.col+'">'+m.ic+'</span><b>'+m.nom+'</b><small>'+(m.id==='crono'?'Aciertos en '+S.cronoDur+' s':m.d)+'</small></button>').join('')+'</div>'
  +(persist?'':'<p class="warn mt">Este navegador no permite guardar datos. Exporta el progreso antes de cerrar.</p>')}
+function vTemario(){
+ if(!TEM.length)return '<header class="top"><div class="brand">Temario</div></header><p class="warn">Falta el archivo temario.js en la misma carpeta que index.html.</p>';
+ const nr=TEM.filter(x=>S.leido[x.id]).length;
+ return '<header class="top"><div class="brand">Temario</div><span class="chip ghost">'+nr+'/'+TEM.length+' leídos</span></header>'
+ +['2','3'].map(t=>'<h3>Tema '+t+(t==='2'?' · La Constitución I':' · La Constitución II')+'</h3><div class="card list">'+TEM.filter(x=>x.tema===t).map(B=>{const p=blkPct(B),rd=!!S.leido[B.id];
+  return '<button class="brow" data-a="blk" data-v="'+B.id+'"><span class="bck'+(rd?' on':'')+'">'+(rd?'✓':'')+'</span><span class="bt"><b>'+esc(B.t)+'</b><small>'+esc(B.r||'')+'</small></span><span class="mbw"><span class="mb"><i style="width:'+p+'%"></i></span><span class="mbp">'+p+'%</span></span></button>'}).join('')+'</div>').join('')
+ +'<p class="muted small">El porcentaje es el dominio de los artículos y datos de cada bloque. Orden de trabajo: lee la ficha, practica el bloque y márcalo como leído. Lo que practiques entra después en el repaso del día.</p>'}
 function artRow(n){return '<button class="arow" data-a="art" data-v="'+n+'"><span class="num '+lvc(n)+'">'+n+'</span><span>'+esc(ART[n].c)+'</span>'+(S.fav.includes(n)?'<i class="star">★</i>':'')+'</button>'}
 function nodeBody(nd){const kids=CE.estructura.filter(x=>x.p===nd.id);let h='',i=nd.d;
  kids.forEach(k=>{for(;i<k.d;i++)h+=artRow(i);h+='<div class="sub"><div class="subh"><span class="rng">'+k.d+'-'+k.h+'</span>'+esc(k.n)+'</div>'+nodeBody(k)+'</div>';i=k.h+1});
@@ -291,7 +324,7 @@ function vProg(){let sn=0,dom=0,ok=0,ko=0,sb=0;NUMS.forEach(n=>{const a=S.a[n];i
  +'<div class="card"><h3>Los 169 artículos</h3><div class="heat">'+NUMS.map(n=>'<button class="hc '+lvc(n)+'" data-a="art" data-v="'+n+'">'+n+'</button>').join('')+'</div>'
  +'<div class="legend"><i class="lvn"></i>sin ver <i class="lv0"></i><i class="lv1"></i><i class="lv2"></i><i class="lv3"></i><i class="lv4"></i><i class="lv5"></i><i class="lv6"></i>nivel 0 a 6</div></div>'
  +'<div class="card"><h3>Datos y plazos</h3><div class="kpis sm"><div><b>'+dSeen+'<span>/'+DT.length+'</span></b><small>vistos</small></div><div><b>'+dDom+'</b><small>dominados</small></div><div><b>'+(dOk+dKo?Math.round(dOk/(dOk+dKo)*100)+'%':'-')+'</b><small>aciertos</small></div></div>'
- +(dWorst.length?dWorst.map(x=>'<button class="arow" data-a="art" data-v="'+x.n+'"><span class="num lvko">'+esc(x.ap)+'</span><span>'+esc(x.q)+': '+esc(x.a)+'</span></button>').join(''):'<p class="muted small">Todavía sin fallos en este modo.</p>')+'</div>'
+ +(dWorst.length?dWorst.map(x=>'<button class="arow" data-a="'+(x.n?'art':'blk')+'" data-v="'+(x.n||x.b)+'"><span class="num lvko">'+esc(x.ap)+'</span><span>'+esc(x.q)+': '+esc(x.a)+'</span></button>').join(''):'<p class="muted small">Todavía sin fallos en este modo.</p>')+'</div>'
  +'<div class="card"><h3>Por títulos</h3>'+TITS.map(T=>'<div class="tb"><span>'+esc(T.c)+'</span>'+miniBar(T.d,T.h)+'</div>').join('')+'</div>'
  +'<div class="card"><h3>Más fallados</h3>'+(worst.length?worst.map(n=>{const a=S.a[n];return '<button class="arow" data-a="art" data-v="'+n+'"><span class="num '+lvc(n)+'">'+n+'</span><span>'+esc(ART[n].c)+'</span><em>'+a.ko+' fallos · '+Math.round(a.ok/(a.ok+a.ko)*100)+'%</em></button>'}).join(''):'<p class="muted small">Todavía sin fallos registrados.</p>')+'</div>'
  +'<div class="card"><h3>Parejas que confundes</h3>'+(pairs.length?pairs.map(x=>'<div class="pair"><button class="chip" data-a="art" data-v="'+x.a+'">'+x.a+'</button><span>y</span><button class="chip" data-a="art" data-v="'+x.b+'">'+x.b+'</button><small>'+x.v+(x.v===1?' vez':' veces')+'</small></div>').join(''):'<p class="muted small">Aparecen cuando respondes un número por otro.</p>')+'</div>'
@@ -309,29 +342,34 @@ function vAjustes(){return '<header class="top"><div class="brand">Ajustes</div>
  +'<div class="row2"><button class="btn sec" data-a="exp">Exportar archivo</button><button class="btn sec" data-a="imp">Importar archivo</button></div>'
  +'<div class="row2"><button class="btn ghost" data-a="copy">Copiar como texto</button><button class="btn ghost" data-a="pastesheet">Pegar texto</button></div>'
  +'<button class="btn ghost danger" data-a="reset">Borrar todo el progreso</button></div>'
- +'<div class="card"><h3>Cómo funciona</h3><p class="small">Cada artículo tiene un nivel de 0 a 6. Si aciertas cuando le toca repaso, sube de nivel y el siguiente repaso se aleja (1, 3, 7, 16, 35 y 80 días). Si fallas, baja y vuelve a salir a los 10 minutos. Practicar fuera de plazo en otros modos registra aciertos y fallos, pero no sube el nivel, para que repetir el mismo día no infle el dominio. Un artículo cuenta como dominado a partir del nivel 4.</p>'
+ +'<div class="card"><h3>Cómo funciona</h3><p class="small">En Temario tienes el Tema 2 y el Tema 3 divididos en bloques, en el orden del libro. Cada bloque tiene su ficha de teoría, sus artículos y un botón para practicar solo ese bloque. Lo que practicas ahí entra después en el repaso del día.</p>'
+ +'<p class="small">Cada artículo tiene un nivel de 0 a 6. Si aciertas cuando le toca repaso, sube de nivel y el siguiente repaso se aleja (1, 3, 7, 16, 35 y 80 días). Si fallas, baja y vuelve a salir a los 10 minutos. Practicar fuera de plazo en otros modos registra aciertos y fallos, pero no sube el nivel, para que repetir el mismo día no infle el dominio. Un artículo cuenta como dominado a partir del nivel 4.</p>'
  +'<p class="small">Cuando respondes un número por otro, la app guarda la pareja y la usa en el modo Confusiones y como distractor en los test.</p>'
  +'<p class="small">Los artículos que han salido en exámenes oficiales aparecen algo más en todos los modos, y en el repaso del día los nuevos empiezan por ellos.</p>'
- +'<p class="small">En Datos y plazos cada dato tiene su propio nivel, con los mismos intervalos. Cuando a un dato le toca repaso, entra también en el repaso del día. Los datos que ya han caído en algún examen salen más a menudo.</p></div>'
- +'<div class="card"><h3>Fuentes</h3><p class="small">Texto: Constitución Española, versión consolidada del BOE (BOE-A-1978-31229), con las reformas de 1992 (art. 13.2), 2011 (art. 135), 2024 (art. 49) y 2026 (art. 69.3). Los resúmenes y las reglas mnemotécnicas son material de estudio propio. Los artículos de la Constitución no tienen título oficial.</p><p class="small">Artículos salidos en examen: cuestionarios oficiales de Escala Básica de las promociones XXXIX a XLIII completos y preguntas sueltas de las promociones XXXI a XXXVIII. La asignación de cada pregunta a un artículo es criterio propio.</p></div>'}
+ +'<p class="small">En Datos y plazos cada dato tiene su propio nivel, con los mismos intervalos. Cuando a un dato le toca repaso, entra también en el repaso del día. Los datos que ya han caído en algún examen salen más a menudo. Los datos generales (fechas, ponentes, caracteres) entran cuando estudias toda la Constitución o el Tema 2.</p></div>'
+ +'<div class="card"><h3>Fuentes</h3><p class="small">Texto: Constitución Española, versión consolidada del BOE (BOE-A-1978-31229), con las reformas de 1992 (art. 13.2), 2011 (art. 135), 2024 (art. 49) y 2026 (art. 69.3). Los resúmenes y las reglas mnemotécnicas son material de estudio propio. Los artículos de la Constitución no tienen título oficial.</p>'
+ +'<p class="small">Temario: tablas del libro de estudio pasadas a limpio y revisadas. Datos de leyes de desarrollo: LO 3/1981 del Defensor del Pueblo, LO 2/1979 del Tribunal Constitucional, LO 6/1985 del Poder Judicial, LO 5/1985 de Régimen Electoral General, LO 9/1983 del derecho de reunión, LO 4/1981 de los estados de alarma, excepción y sitio y Ley de Enjuiciamiento Criminal (art. 520 bis).</p>'
+ +'<p class="small">Artículos salidos en examen: cuestionarios oficiales de Escala Básica de las promociones XXXIX a XLIII completos y preguntas sueltas de las promociones XXXI a XXXVIII. La asignación de cada pregunta a un artículo es criterio propio.</p></div>'}
 const ICON={
  inicio:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>',
+ temario:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5M8 7h7M8 11h7"/></svg>',
  mapa:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/></svg>',
  progreso:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 20V11M12 20V4M19 20v-6M3 20h18"/></svg>',
  ajustes:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg>'};
-const tabs=()=>[['inicio','Inicio'],['mapa','Mapa'],['progreso','Progreso'],['ajustes','Ajustes']].map(([k,l])=>'<button class="'+(view===k?'on':'')+'" data-a="go" data-v="'+k+'">'+ICON[k]+'<span>'+l+'</span></button>').join('');
+const tabs=()=>[['inicio','Inicio'],['temario','Temario'],['mapa','Mapa'],['progreso','Progreso'],['ajustes','Ajustes']].map(([k,l])=>'<button class="'+(view===k?'on':'')+'" data-a="go" data-v="'+k+'">'+ICON[k]+'<span>'+l+'</span></button>').join('');
 function render(){const app=$('#app');
  if(sess){document.body.classList.add('in-sess');app.innerHTML=vSess();const it=!sess.end&&cur();if(it&&it.t==='esc'&&it.step===1&&it.ans==null&&!sess.fb){const i=$('#ans');if(i)i.focus({preventScroll:true})}}
- else{document.body.classList.remove('in-sess');app.innerHTML=({inicio:vInicio,mapa:vMapa,progreso:vProg,ajustes:vAjustes}[view]||vInicio)()}
+ else{document.body.classList.remove('in-sess');app.innerHTML=({inicio:vInicio,temario:vTemario,mapa:vMapa,progreso:vProg,ajustes:vAjustes}[view]||vInicio)()}
  $('#tabs').innerHTML=tabs()}
 
 /* ---------- hojas ---------- */
 function openSheet(html){const el=$('#sheet');el.innerHTML='<div class="ov" data-a="close"></div><div class="panel"><button class="x sx" data-a="close" aria-label="Cerrar">×</button>'+html+'</div>';el.classList.add('on');document.body.style.overflow='hidden'}
 function closeSheet(){const el=$('#sheet');el.classList.remove('on');el.innerHTML='';document.body.style.overflow='';if(!sess)render()}
-function openArt(n){if(!(n>=1&&n<=169))return;const a=S.a[n]||{ok:0,ko:0,st:0,bx:0,due:0,cf:{}},tot=a.ok+a.ko,lit=TX()[n],seed=CE.mnemo[n];
+function openArt(n){if(!(n>=1&&n<=169))return;const a=S.a[n]||{ok:0,ko:0,st:0,bx:0,due:0,cf:{}},tot=a.ok+a.ko,lit=TX()[n],seed=CE.mnemo[n],bk=blkOf(n);
  const cf=Object.entries(a.cf||{}).sort((x,y)=>y[1]-x[1]).slice(0,5),dl=DT.filter(x=>x.n===n);
  openSheet('<div class="sh-nav"><button class="ib" data-a="art" data-v="'+(n-1)+'" '+(n<=1?'disabled':'')+'>‹</button><div class="sh-num">Art. '+n+'</div><button class="ib" data-a="art" data-v="'+(n+1)+'" '+(n>=169?'disabled':'')+'>›</button></div>'
  +'<h2>'+esc(ART[n].c)+'</h2><p class="path">'+esc(locTxt(n))+'</p>'
+ +(bk&&TB[bk]?'<button class="link" data-a="blk" data-v="'+bk+'">Ficha del temario: '+esc(blkName(bk))+' ›</button>':'')
  +(exN(n)?'<p class="small">Ha salido en examen: '+(exN(n)>1?'promociones ':'promoción ')+CE.examen[n].join(', ')+'.</p>':'')
  +'<h3>Resumen</h3><p>'+esc(ART[n].r)+'</p><p class="muted small">Resumen orientativo. Los artículos no tienen título oficial.</p>'
  +(dl.length?'<h3>Datos que se preguntan</h3>'+dl.map(x=>'<p class="small"><span class="rng">'+esc(x.ap)+'</span> '+esc(x.q)+': '+esc(x.a)+'</p>').join(''):'')
@@ -343,8 +381,20 @@ function openArt(n){if(!(n>=1&&n<=169))return;const a=S.a[n]||{ok:0,ko:0,st:0,bx
  +'<p class="muted small">'+(a.due?'Próximo repaso: '+fdate(a.due):'Aún no lo has estudiado.')+'</p>'
  +(cf.length?'<p class="small">Lo confundes con: '+cf.map(([m,c])=>'<button class="chip" data-a="art" data-v="'+m+'">'+m+' ('+c+')</button>').join(' ')+'</p>':'')
  +'<button class="btn sec mt" data-a="fav" data-v="'+n+'">'+(S.fav.includes(n)?'Quitar estrella':'Marcar con estrella')+'</button>')}
+function openBlk(id){const B=TB[id];if(!B)return;S.lastBlk=id;save();
+ const i=TEM.indexOf(B),nx=TEM[i+1],pv=TEM[i-1],ar=blkArts(B),nd=DT.filter(x=>x.b===id).length,rd=!!S.leido[id];
+ openSheet('<div class="kick">Tema '+B.tema+(B.r?' · '+esc(B.r):'')+'</div><h2>'+esc(B.t)+'</h2>'
+ +'<div class="ficha">'+fichaHtml(B.h)+'</div>'
+ +(ar.length?'<h3>Artículos del bloque</h3><div class="list blist">'+ar.map(artRow).join('')+'</div>':'')
+ +(sess?'':'<button class="btn mt" data-a="pblk" data-v="'+id+'">Practicar este bloque'+(nd||ar.length?' ('+[nd?nd+' datos':'',ar.length?ar.length+' artículos':''].filter(Boolean).join(' y ')+')':'')+'</button>')
+ +'<button class="btn sec mt" data-a="leido" data-v="'+id+'">'+(rd?'Leído ✓ (quitar marca)':'Marcar como leído')+'</button>'
+ +'<div class="row2">'+(pv?'<button class="btn ghost" data-a="blk" data-v="'+pv.id+'">‹ Anterior</button>':'<span></span>')+(nx?'<button class="btn ghost" data-a="blk" data-v="'+nx.id+'">Siguiente ›</button>':'<span></span>')+'</div>')}
 function scopeSheet(){const s=S.scope,opt=(t,l)=>'<label class="radio"><input type="radio" name="sc" value="'+t+'" '+(s.t===t?'checked':'')+'> '+l+'</label>';
- openSheet('<h2>Qué quieres estudiar</h2>'+opt('todo','Toda la Constitución (1-169)')+opt('estructura','Por títulos, capítulos y secciones')
+ openSheet('<h2>Qué quieres estudiar</h2>'+opt('todo','Toda la Constitución (1-169)')
+ +opt('tema2','Tema 2: Título preliminar, Título I y Defensor del Pueblo (1-55)')
+ +opt('tema3','Tema 3: de la Corona a la reforma constitucional (56-169)')
+ +'<p class="muted small">Con toda la Constitución o con el Tema 2 entran también los datos generales: fechas, ponentes, caracteres y estructura.</p>'
+ +opt('estructura','Por títulos, capítulos y secciones')
  +'<div class="nodes">'+CE.estructura.map(x=>'<label class="chk" style="padding-left:'+(x.dep*18)+'px"><input type="checkbox" value="'+x.id+'" '+(s.nodes.includes(x.id)?'checked':'')+'> <span class="rng">'+x.d+'-'+x.h+'</span> '+esc(x.n)+'</label>').join('')+'</div>'
  +opt('rango','Rango de artículos')+'<div class="row2"><input id="sd" type="number" min="1" max="169" inputmode="numeric" value="'+s.d+'"><span>a</span><input id="sh" type="number" min="1" max="169" inputmode="numeric" value="'+s.h+'"></div>'
  +opt('lista','Artículos concretos')+'<input id="sl" class="txt" placeholder="Ej.: 17, 18, 55, 104-116" value="'+esc(s.lista)+'">'
@@ -378,6 +428,10 @@ const ACT={
  start:v=>startMode(v),
  scope:()=>scopeSheet(),scopeok:()=>applyScope(),
  art:v=>openArt(+v),close:()=>closeSheet(),quit:()=>quit(),
+ blk:v=>openBlk(v),
+ pblk:v=>{const B=TB[v];if(!B)return;closeSheet();startMode('bloque',{pool:blkArts(B),blk:v})},
+ leido:v=>{if(S.leido[v])delete S.leido[v];else S.leido[v]=Date.now();save();openBlk(v)},
+ endblk:v=>{quit();openBlk(v)},
  next:()=>next(),mc:v=>answerMC(+v),dmc:v=>answerDMC(+v),
  flip:()=>{const it=cur();if(it&&!it.flip){it.flip=true;render()}},
  grade:v=>gradeCard(v),seen:()=>seenCard(),
@@ -416,7 +470,34 @@ document.addEventListener('keydown',e=>{
   else if(it.flip&&/^[1-4]$/.test(e.key))gradeCard(['again','hard','good','easy'][+e.key-1])}
 });
 
+/* ---------- estilos del temario ---------- */
+(function(){const st=document.createElement('style');st.textContent=[
+'.ficha{font-size:15px;line-height:1.5}',
+'.ficha h4{font-size:15px;margin:18px 0 6px;color:var(--pri)}',
+'.ficha p{margin:6px 0}',
+'.ficha ul,.ficha ol{margin:6px 0;padding-left:20px}.ficha li{margin:4px 0}',
+'.ficha .chip{padding:2px 8px;font-size:12.5px;vertical-align:1px}',
+'.tw{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:8px 0;border:1px solid var(--line);border-radius:12px}',
+'.ficha table{border-collapse:collapse;width:100%;font-size:13.5px;min-width:440px}',
+'.ficha th{background:var(--pri2);color:var(--pri);text-align:left;padding:7px 8px;font-size:12.5px}',
+'.ficha td{border-top:1px solid var(--line);padding:7px 8px;vertical-align:top}',
+'.ficha .rg{background:var(--nearbg);border-radius:12px;padding:10px 12px;margin:10px 0;font-size:14.5px}',
+'.blist{border:1px solid var(--line);border-radius:12px}.blist .arow{padding:10px 12px}',
+'.brow{display:flex;gap:12px;align-items:center;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--line);padding:12px 16px}',
+'.brow:first-child{border-top:0}',
+'.bt{flex:1;min-width:0}.bt b{display:block;font-size:15px;line-height:1.3}.bt small{color:var(--muted);font-size:12.5px}',
+'.brow .mbw{width:96px;flex-shrink:0}',
+'.bck{width:24px;height:24px;border-radius:7px;border:1.5px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;flex-shrink:0;color:#fff}',
+'.bck.on{background:var(--ok);border-color:var(--ok)}',
+'.tcont{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:var(--sh);padding:13px 16px;margin:0 0 12px}',
+'.tcont small{display:block;color:var(--muted);font-size:11.5px;text-transform:uppercase;letter-spacing:.05em;font-weight:700}',
+'.tcont b{font-size:15px}.tcont i{font-style:normal;font-size:24px;color:var(--pri)}',
+'.tabs button{max-width:120px}'
+].join('\n');document.head.appendChild(st)})();
+
 /* ---------- arranque ---------- */
-load();if(!S.newDay)S.newDay={d:'',c:0};if(!S.dt)S.dt={};applyTheme();render();
+load();if(!S.newDay)S.newDay={d:'',c:0};if(!S.dt)S.dt={};if(!S.leido)S.leido={};applyTheme();
+let booted=false;const boot=()=>{if(booted)return;booted=true;initData();render()};
+const scT=document.createElement('script');scT.src='temario.js';scT.onload=boot;scT.onerror=boot;document.head.appendChild(scT);
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 })();
